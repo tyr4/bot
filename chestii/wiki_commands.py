@@ -94,10 +94,15 @@ def command_to_page_matcher(command: str):
 
 
 def command_to_page_anchor_matcher(command: list[str], parent_page: str | None = None):
-    if len(command) != 2 or len(command[0]) < 3:
-        return []
+    # if len(command) != 2 or len(command[0]) < 3:
+    #     return []
 
     pages = command_to_page_matcher(command[0])
+    full_command = ""
+
+    for cmd in command[1:]:
+        full_command += cmd
+        full_command += " "
 
     if not pages:
         return []
@@ -111,7 +116,7 @@ def command_to_page_anchor_matcher(command: list[str], parent_page: str | None =
     lookup = {p.lower(): p for p in page_anchors}
     choices = list(lookup.keys())
 
-    results = process.extract(command[1].lower(), choices, scorer=fuzz.WRatio, limit=5)
+    results = process.extract(full_command.lower(), choices, scorer=fuzz.WRatio, limit=5)
     if results[0][1] < MATCH_THRESHOLD:
         return pages
 
@@ -161,29 +166,28 @@ async def parse_message(message: discord.Message):
         "deals"
     ]
 
-    pattern = r"[?]\S+(?:\s+\S+)?"
+    pattern = r"[?#]\S+(?:\s+\S+){0,2}"
     # content = expand_command(message.content)
-    for match in re.finditer(pattern, message.content):  # change to message.content
+    for match in re.finditer(pattern, message.content):
         raw = match.group(0)
         raw_list = raw.split()
-        skip_command = False
+
+        # removes matches like "??? words"
+        if " " in raw_list[0]:
+            return
 
         for exclusion in exclusion_list:
             if exclusion in raw_list:
-                skip_command = True
-                break
-
-        if skip_command:
-            continue
+                return
 
         no_prefix_list = expand_command(raw.lstrip("?#")).split()
 
-        print(raw)
+        # removes gibberish matches
+        if len(no_prefix_list[0]) > 18:
+            return
 
-        if len(no_prefix_list) == 2:
-            result = command_to_page_anchor_matcher(no_prefix_list)
-        else:
-            result = command_to_page_matcher(no_prefix_list[0])
+
+        result = command_to_page_anchor_matcher(no_prefix_list)
 
         if not result:
             continue
@@ -249,7 +253,7 @@ def add_abbreviation(abbreviated: str, original: str):
     embed = get_wiki_deals_basic_embed()
 
     print(original.split(), abbreviated.split())
-    if len(original.split()) > 1 or len(abbreviated.split()) > 1:
+    if len(abbreviated.split()) > 1:
         embed.add_field(name="Error!", value="Input can only be one word long", inline=False)
         return embed
 
@@ -286,9 +290,11 @@ def list_abbreviations():
     data = load_abbreviations()
 
     formatted = "```\n"
+    column_length = 10
 
     for key, value in data.items():
-        formatted += f"{key}: \t{value}\n"
+        spaces = " " * (column_length - len(key))
+        formatted += f"{key}:{spaces}{value}\n"
 
     formatted += "```"
 
@@ -380,8 +386,8 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
             pass
 
         else:
-            response = await parse_message(message)
-            print(response)
+            await parse_message(message)
+            # print(response)
 
     @app_commands.command(name="add_abbreviation", description="Add an abbreviation for a longer page name")
     @app_commands.checks.has_any_role("test", "Wiki-helper", "FAQ-helper", "Moderator", "Admin")

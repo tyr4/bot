@@ -973,6 +973,7 @@ def best_spot(daya: int, day_range: int, express: bool, tj: bool, mode: int, tit
     spots.append(start)
 
     while start - startcopy < day_range:
+        spots = []
         start = spot_range(start + 1, tj, express, 2, double_rewind)
         spots.append(start)
 
