@@ -1,8 +1,7 @@
 import discord
 from discord.ext import commands
 from discord import app_commands
-import datetime
-import time
+from datetime import datetime, timezone, timedelta
 
 from chestii.wrapped import update_wrapped_data
 
@@ -14,6 +13,30 @@ wiki_link = "https://daysbygonewiki.miraheze.org/wiki/Main_Page"
 cybers_site_link_wt = "https://dbg-calculator.vercel.app/pages/worldtree.html"
 cybers_site_link = "https://dbg-calculator.vercel.app"
 dark_sheet_link = "https://docs.google.com/spreadsheets/d/1Q1c3qUT74m3kT6ePJOm-Nib05v7I1Ua5AB9XdKn6HME/edit?gid=0#gid=0"
+
+
+def get_reset_times():
+    now = datetime.now()
+    days_ahead = (7 - now.weekday()) % 7 or 7
+    next_monday = now + timedelta(days=days_ahead)
+    tomorrow = now + timedelta(days=1)
+
+    next_daily_reset = tomorrow.astimezone(tz=timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    next_weekly_reset = next_monday.astimezone(tz=timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+
+    return next_daily_reset.timestamp(), next_weekly_reset.timestamp()
+
+def build_reset_times_embed():
+    embed = discord.Embed(title='Next Reset Times', color=0x71368a)
+    daily, weekly = get_reset_times()
+
+    embed.add_field(name="Daily Reset", value=f"Next Daily Reset is in **<t:{daily:.0f}:R>**", inline=False)
+    embed.add_field(name="Weekly Reset", value=f"Next Weekly Reset is in **<t:{weekly:.0f}:R>**", inline=False)
+
+    embed.set_footer(text="If you spot any issues with this bot, please ping '@_tyrael.'",
+                     icon_url="https://cdn.discordapp.com/emojis/1139252590278889529.gif")
+
+    return embed
 
 def get_event_week_data():
     start_date = datetime.datetime(2026, 3, 29, 12, 0, tzinfo=datetime.timezone.utc)
@@ -197,7 +220,16 @@ class Sheet(commands.Cog):
                 )
 
         await update_wrapped_data("worldtreeactivity", username=interaction.user.name, user_id=interaction.user.id)
-        
+
+    @app_commands.command(name="reset", description="Sends the daily/weekly reset times")
+    async def send_events(self, interaction: discord.Interaction):
+        embed = build_reset_times_embed()
+
+        if interaction.guild.id == 570929677732937738 and interaction.user.id == 1123936489303195660 and interaction.channel.id != 699337693238263900:
+            await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
+        else:
+            await interaction.response.send_message(embed=embed)
+        await update_wrapped_data("reset", username=interaction.user.name, user_id=interaction.user.id)
 
 
 async def setup(bot: commands.Bot) -> None:

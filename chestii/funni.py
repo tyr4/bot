@@ -6,8 +6,10 @@ from discord.ext import commands, tasks
 from random import randint
 import asyncio
 import re
-import datetime
+from datetime import datetime, timezone, timedelta
 import json
+
+from pytz import timezone
 
 from chestii.wrapped import update_wrapped_data
 from chestii.void_deals import build_embed_today_deals, should_send_deals_today, build_void_deals_ping, \
@@ -21,7 +23,6 @@ with open('raids_list.json', 'r+') as json_file:
 
 with open('update_list.json', 'r+') as json_file:
     update_list = json.load(json_file)
-
 
 async def update_update_list(user_id: int, update_list):
     with open('update_list.json', 'r+') as json_file:
@@ -41,11 +42,11 @@ async def update_raids_list(user_id: int, raids_list):
 
 def rateup_embed():
     # NU SETA ASTA IN ACEEASI SAPTAMANA CA ZIUA DE AZI
-    start_date = datetime.datetime(2025, 12, 15, 12, 0, tzinfo=datetime.timezone.utc)
-    end_date = datetime.datetime(2100, 12, 31, 12, 0, tzinfo=datetime.timezone.utc)
+    start_date = datetime(2025, 12, 15, 12, 0, tzinfo=timezone.utc)
+    end_date = datetime(2100, 12, 31, 12, 0, tzinfo=timezone.utc)
 
     normal_rateup_emotes = [
-        "<:Hero_Nero:1216982822665977946>",
+        "<:Hero_Nero:1550675670500118628>",
         "<:Hero_Merlin:703020597755510824>",
         "<:Hero_Lilith:1487965100043403374>",
         "<:Hero_Dewitt:703020422005915658>",
@@ -99,10 +100,10 @@ def rateup_embed():
 
             temp = [start_date, curr_normal_rateup, curr_clairvoyance_rateup, curr_fates_rateup, curr_dark_rateup]
             zile_luni.append(temp)
-        start_date += datetime.timedelta(days=1)
+        start_date += timedelta(days=1)
 
     # NU ATINGE
-    next_rateup = datetime.datetime.now(tz=datetime.timezone.utc)
+    next_rateup = datetime.now(tz=timezone.utc)
     for monday in zile_luni:
         if next_rateup > monday[0]:
             # curr_rateup = monday[0]
@@ -250,9 +251,9 @@ void_plus_message = None
 class Funni(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        # self.check_rateup_embed.start()
-        # self.check_void_deals_daily.start()
-        # self.check_void_deals_embed.start()
+        self.check_rateup_embed.start()
+        self.check_void_deals_daily.start()
+        self.check_void_deals_embed.start()
 
     @commands.command()
     # @commands.has_permissions(manage_messages=True)
@@ -297,6 +298,7 @@ class Funni(commands.Cog):
         global void_plus_channel
         global void_plus_message
 
+        # print(should_update_pin_today())
         if should_update_pin_today():
             embed, file = build_embed_pinned_message()
             await void_plus_message.edit(embed=embed, attachments=[file])
@@ -681,8 +683,8 @@ class Funni(commands.Cog):
             if message.channel.id not in exclusion_list or parent_id not in exclusion_list:
                 if message.author.id not in raids_list['list'] and 'raids' in message.content.lower():
                     raids_list['list'].append(message.author.id)
-                    base_date = datetime.datetime(2022, 8, 22)
-                    base_date += datetime.timedelta(weeks=675 + len(raids_list['list']))
+                    base_date = datetime(2022, 8, 22)
+                    base_date += timedelta(weeks=675 + len(raids_list['list']))
                     unix = int(base_date.timestamp())
 
                     await message.reply(

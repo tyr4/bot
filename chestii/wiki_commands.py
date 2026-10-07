@@ -11,6 +11,7 @@ from discord import app_commands
 from rapidfuzz import process, fuzz
 
 from chestii.sheet import get_event_week_data
+from chestii.sheet import build_reset_times_embed
 from chestii.wrapped import update_wrapped_data
 
 WIKI_URL = "https://daysbygone.wiki.gg/wiki"
@@ -166,7 +167,7 @@ async def parse_message(message: discord.Message):
         "deals"
     ]
 
-    pattern = r"[?#]\S+(?:\s+\S+){0,2}"
+    pattern = r"[?#]\w+(?:\s+\S+){0,2}"
     # content = expand_command(message.content)
     for match in re.finditer(pattern, message.content):
         raw = match.group(0)
@@ -384,6 +385,12 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
 
         elif "?guide" in message_lower:
             pass
+
+        elif "?reset" in message_lower:
+            embed = build_reset_times_embed()
+
+            await message.reply(embed=embed, mention_author=False)
+            await update_wrapped_data("?reset", username=message.author.name, user_id=message.author.id)
 
         else:
             await parse_message(message)
