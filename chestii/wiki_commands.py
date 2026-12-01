@@ -167,7 +167,7 @@ async def parse_message(message: discord.Message):
         "deals"
     ]
 
-    pattern = r"[?#]\w+(?:\s+\S+){0,2}"
+    pattern = r"[?]\w+(?:\s+\S+){0,2}"
     # content = expand_command(message.content)
     for match in re.finditer(pattern, message.content):
         raw = match.group(0)

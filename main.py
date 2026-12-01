@@ -1,5 +1,7 @@
 import asyncio
 import os
+import subprocess
+import sys
 
 import discord
 from typing import Literal, Optional
@@ -11,10 +13,12 @@ from chestii.shopping_list import AddButton
 from chestii.void_deals import MoveButtons
 
 intents = discord.Intents.default()
-intents.message_content = True
+intents.message_content = False
 
-bot = commands.Bot(command_prefix="?", intents=intents, help_command=None)
+bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
 discord.utils.setup_logging(level=logging.INFO, root=False)
+
+skip_list = ["wiki_commands", "message_replies"]
 
 @bot.command()
 @commands.is_owner()
@@ -38,7 +42,7 @@ async def sync(
                 synced = await ctx.bot.tree.sync(guild=ctx.guild)
             elif spec == "^":
                 ctx.bot.tree.clear_commands(guild=ctx.guild)
-                await ctx.bot.tree.sync(guild=ctx.guild)
+                await ctx.bot.tree.sync(guild=None)
                 synced = []
             else:
                 synced = await ctx.bot.tree.sync()
@@ -77,13 +81,30 @@ async def on_ready():
 async def load_extensions():
     for filename in os.listdir("chestii"):
         if filename.endswith(".py"):
-            await bot.load_extension(f"chestii.{filename[:-3]}")
+            name = filename[:-3]
+            if name in skip_list:
+                continue
+
+            await bot.load_extension(f"chestii.{name}")
             print(f"{filename[:-3].title()} loaded!")
 
+def start_child_process():
+    child_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "main_child.py")
+
+    return subprocess.Popen([
+        sys.executable, child_path,
+        os.environ["TOKEN2"],
+        ",".join(skip_list),
+    ])
 
 async def amogus():
     await load_extensions()
     bot.tree.copy_global_to(guild=discord.Object(id=993818190008287283))
     await bot.start(os.environ["TOKEN"])
 
-asyncio.run(amogus())
+child = start_child_process()
+
+try:
+    asyncio.run(amogus())
+finally:
+    child.terminate()

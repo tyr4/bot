@@ -19,7 +19,11 @@ def get_reset_times():
     now = datetime.now()
     days_ahead = (7 - now.weekday()) % 7 or 7
     next_monday = now + timedelta(days=days_ahead)
-    tomorrow = now + timedelta(days=1)
+
+    if now.astimezone(tz=timezone.utc).hour < 12:
+        tomorrow = now
+    else:
+        tomorrow = now + timedelta(days=1)
 
     next_daily_reset = tomorrow.astimezone(tz=timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
     next_weekly_reset = next_monday.astimezone(tz=timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
