@@ -28,6 +28,15 @@ class MessageReplies(commands.Cog):
         super().__init__()
 
     @commands.Cog.listener()
+    async def on_message_delete(self, message):
+        if message.author.bot or message.guild.id != 570929677732937738:
+            return
+
+        canal = self.bot.get_channel(1352323971860795393)
+        await canal.send(f'# {message.author} {message.author.id} #{message.channel} (deleted)\n'
+                         f'"`{message.content[:1900]}`"')
+
+    @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot:
             return

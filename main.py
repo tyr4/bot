@@ -13,7 +13,7 @@ from chestii.shopping_list import AddButton
 from chestii.void_deals import MoveButtons
 
 intents = discord.Intents.default()
-intents.message_content = False
+intents.message_content = True
 
 bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
 discord.utils.setup_logging(level=logging.INFO, root=False)
@@ -100,11 +100,12 @@ def start_child_process():
 async def amogus():
     await load_extensions()
     bot.tree.copy_global_to(guild=discord.Object(id=993818190008287283))
-    await bot.start(os.environ["TOKEN"])
+    await bot.start(os.environ["TOKEN2"])
 
-child = start_child_process()
+# child = start_child_process()
 
 try:
     asyncio.run(amogus())
 finally:
-    child.terminate()
+    pass
+#     child.terminate()

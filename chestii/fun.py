@@ -42,50 +42,87 @@ def init_sheet():
     return sheet, worksheet
 
 
-def leaderboard(user: int, mode: int, lb_name):
+def get_kuru_dict_key_by_value(value) -> str:
+    if value == 1:
+        return "kurureact1"
+    elif value == 2:
+        return "kurureact2"
+    elif value == 3:
+        return "kuruemote"
+    elif value == 4:
+        return "kurugif"
+    elif value == 5:
+        return "dancyreply"
+    elif value == 6:
+        return "dancygif"
+    elif value == 7:
+        return "dancyspam"
+    else:
+        return "dancybread"
+
+def leaderboard(user: int, mode: int):
     with open('data.json', 'r') as json_file:
         data = json.load(json_file)
-        kuru = "kurureact1" if mode == 1 else ("kurureact2" if mode == 2 else ("kuruemote" if mode == 3 else ("kurugif" if mode == 4 else None)))
-        react = "Reactions" if mode == 1 or mode == 2 else ("Replies" if mode == 3 or mode == 4 else None)
-        ceva = ""
+        kuru = get_kuru_dict_key_by_value(mode)
+        global_output = ""
+        self_output = ""
+
         if kuru is None:
             return 0
-        print(mode, kuru)
-        embed = discord.Embed(title=f"{lb_name} Leaderboard <a:kafkakurukuru:1118233531110412461>", color=0x71368a)
-        embed.add_field(name="__Kurukuru chances__", value=f"On any message, you have:\n<a:kurukuru:1113242215083421707> Reaction - 1/1000 Chance\n"
-                                                       f"<a:kurukuru2:1139252590278889529> Reaction - 1/5 Chance (if you get the first one)\n"
-                                                       f"<a:kurukuru:1113242215083421707> Reply - 1/10000 Chance\n"
-                                                       f"<a:kurukurubread:1196187723967516904> GIF Reply - 1/100000 Chance", inline=False)
-        idk = ""
-        sorted_data = sorted(data.items(), key=lambda x: x[1][kuru], reverse=True)
+
+        lb_name = {
+                    1: "Kurukuru Reaction #1",
+                    2: "Kurukuru Reaction #2",
+                    3: "Kurukuru Emote Reply #1",
+                    4: "Kurukuru GIF Reply #1",
+                    5: "Dancy Reply",
+                    6: "Dancy GIF",
+                    7: "Dancy Spam",
+                    8: "Dancy Bread"
+                   }
+        embed = discord.Embed(title=f"{lb_name[mode]} Leaderboard <a:kafkakurukuru:1118233531110412461>", color=0x71368a)
+        embed.add_field(name="__Kurukuru chances__", value=f"On any message, you have:\n"
+                                                       f"<a:kurukuru:1113242215083421707> Reaction - `1/1.000` Chance\n"
+                                                       f"<a:kurukuru2:1139252590278889529> Reaction - `1/5` Chance (if you get the first one)\n"
+                                                       f"<a:kurukuru:1113242215083421707> Reply - `1/10.000` Chance\n"
+                                                       f"<a:kurukurubread:1583563456064393457> GIF Reply - `1/100.000` Chance\n"
+                                                       f"<a:dancy:1583562759071604786> Reply - `1/5.000` Chance\n"
+                                                       f"<a:dancy:1583562759071604786> GIF - `1/50.000` Chance\n"
+                                                       f"<a:dancy:1583562759071604786> Spam - `1/500.000` Chance\n"
+                                                       f"<a:dancy:1583562759071604786> Bread - `1/1.000.000` Chance\n"
+                                                       f"", inline=False)
+        sorted_data = sorted(data.items(), key=lambda x: x[1].get(kuru, 0), reverse=True)
         for i, (key, value) in enumerate(sorted_data):
             spot = f"#{i + 1}" if i >= 10 else leaderboard_spots[i]
+            count = value.get(kuru, 0)
+
             if mode == 1 or mode == 2:
-                if value[kuru] == 1:
+                if count == 1:
                     react = "Reaction"
                 else:
                     react = "Reactions"
-            elif mode == 3 or mode == 4:
-                if value[kuru] == 1:
+            else:
+                if count == 1:
                     react = "Reply"
                 else:
                     react = "Replies"
 
             if key == str(user):
-                ceva = f"{spot} <@{key}> ({value['name']}) - {value[kuru]} {react}"
+                self_output = f"{spot} <@{key}> ({value['name']}) - {count} {react}"
                 if i >= 10:
                     break
-            if i < 10 and value[kuru] != 0:
-                idk += f"{spot} <@{key}> ({value['name']}) - {value[kuru]} {react}\n"
-        embed.add_field(name="**TOP 10**", value=idk, inline=False)
-        if ceva:
-            embed.add_field(name="You", value=ceva, inline=False)
+            if i < 10 and count != 0:
+                global_output += f"{spot} <@{key}> ({value['name']}) - {count} {react}\n"
+
+        embed.add_field(name="**TOP 10**", value=global_output, inline=False)
+        if self_output:
+            embed.add_field(name="You", value=self_output, inline=False)
         else:
             embed.add_field(name="You", value="Nothing here :(", inline=False)
+
         embed.set_footer(text="If you spot any issues with this bot, please ping '@_tyrael.'",
                          icon_url="https://cdn.discordapp.com/emojis/1139252590278889529.gif")
-        # print(idk)
-        # print(ceva)
+
         return embed
 
 
@@ -352,6 +389,87 @@ def update_with_matrix(matrice):
 
 sheet, worksheet = init_sheet()
 
+class MoveButtons(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.kuru_mode = 1
+
+    @discord.ui.button(label="React #1", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="react1")
+    async def kurukuru_react_1(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 1
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="React #2", emoji="<a:kurukuru2:1139252590278889529>", style=discord.ButtonStyle.blurple, custom_id="react2")
+    async def kurukuru_react_2(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 2
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="Reply #1", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="reply1")
+    async def kurukuru_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 3
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="GIF #1", emoji="<a:kurukurubread:1583563456064393457>", style=discord.ButtonStyle.blurple, custom_id="gif1")
+    async def kurukuru_gif(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 4
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="Reply #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple, custom_id="reply2")
+    async def dancy_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 5
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="GIF #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
+                       custom_id="gif2")
+    async def dancy_gif(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 6
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="Reply #3", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
+                       custom_id="reply3")
+    async def dancy_reply3(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 7
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+    @discord.ui.button(label="Reply & GIF #1", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
+                       custom_id="replygif")
+    async def dancy_replygif(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+
+        self.kuru_mode = 8
+        embed = leaderboard(interaction.user.id, self.kuru_mode)
+
+        await interaction.edit_original_response(view=self, embed=embed)
+
+
 class Fun(commands.GroupCog, name="fun"):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -586,24 +704,21 @@ class Fun(commands.GroupCog, name="fun"):
 
     @app_commands.command(name="kurukuru_leaderboard", description="Leaderboard for the Kurukuru reactions/replies")
     @app_commands.describe(invisible="Enabling this will only make the command visible for you (automatically off for #bot-commands")
-    @app_commands.choices(stats=[
-        discord.app_commands.Choice(name='Kurukuru Reaction #1', value=1),
-        discord.app_commands.Choice(name='Kurukuru Reaction #2', value=2),
-        discord.app_commands.Choice(name='Kurukuru Emote reply', value=3),
-        discord.app_commands.Choice(name='Kurukuru GIF reply', value=4)])
-    async def kurukuru_leaderboard(self, interaction: discord.Interaction, stats: discord.app_commands.Choice[int], invisible: bool = True):
+    async def kurukuru_leaderboard(self, interaction: discord.Interaction, invisible: bool = True):
         if interaction.guild.id in [570929677732937738, 993818190008287283]:
-            embed = leaderboard(interaction.user.id, stats.value, lb_name=stats.name)
+            embed = leaderboard(interaction.user.id, 1)
+            view = MoveButtons()
+
             if interaction.channel.name in ["bot", "amogus-testing", "bot-commands"]:
-                await interaction.response.send_message(embed=embed)
+                await interaction.response.send_message(embed=embed, view=view)
             elif invisible is True:
-                await interaction.response.send_message(embed=embed, ephemeral=True)
+                await interaction.response.send_message(embed=embed, ephemeral=True, view=view)
             else:
-                await interaction.response.send_message(embed=embed)
+                await interaction.response.send_message(embed=embed, view=view)
         else:
             await interaction.response.send_message("This only works in the official Days Bygone server.", ephemeral=True)
 
-        await update_wrapped_data("kurukuru_leaderboard", stats.value, invisible, username=interaction.user.name,
+        await update_wrapped_data("kurukuru_leaderboard", 1, invisible, username=interaction.user.name,
             user_id=interaction.user.id)
 
 

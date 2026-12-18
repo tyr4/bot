@@ -238,9 +238,9 @@ void_plus_message = None
 class Funni(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.check_rateup_embed.start()
-        self.check_void_deals_daily.start()
-        self.check_void_deals_embed.start()
+        # self.check_rateup_embed.start()
+        # self.check_void_deals_daily.start()
+        # self.check_void_deals_embed.start()
 
     @commands.command()
     # @commands.has_permissions(manage_messages=True)
@@ -455,14 +455,6 @@ class Funni(commands.Cog):
     #     end = time.time()
     #     await ctx.reply(f"{counter} messages found in <#{1102311924735168517}> in {format(end - start, '.2f')}s!")
 
-    @commands.Cog.listener()
-    async def on_message_delete(self, message):
-        if message.author.bot or message.guild.id != 570929677732937738:
-            return
-
-        canal = self.bot.get_channel(1352323971860795393)
-        await canal.send(f'# {message.author} {message.author.id} #{message.channel} (deleted)\n'
-                         f'"`{message.content[:1900]}`"')
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):

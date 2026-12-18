@@ -312,7 +312,7 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
     async def on_message(self, message):
         if message.author.id in [1100716645875466270, 1135983715646976111]:
             return
-        if message.guild.id not in [570929677732937738, 993818190008287283, 1507129472682426459]:
+        if message.guild.id not in [570929677732937738, 993818190008287283, 1507129472682426459, 897064561113456681]:
             return
 
         message_lower = message.content.lower()
@@ -373,8 +373,9 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
 
         elif "?halloween" in message_lower:
             await message.reply(
-                "Halloween Event Boss Team: <:Hero_DarkMerlin:703020537089097789> <:Hero_Mikhail:703033570402238495> <:Hero_Max:703017718835838997> <:Hero_Dewitt:703020422005915658> <:Hero_Saul:977594194988236861> <:Hero_Garp:729434017296023675> (decent for all difficulties)\n" \
-                "For Insane, 15* <:Hero_DarkMerlin:703020537089097789> is required", mention_author=False)
+                "Halloween Event Boss Team: <:Hero_DarkMerlin:703020537089097789> <:Hero_Mikhail:703033570402238495> <:Hero_Max:703017718835838997> <:Hero_Dewitt:703020422005915658> <:Hero_Saul:1487964931335917628> <:Hero_Garp:1470568911358656678> (decent for all difficulties)\n" \
+                "For Insane, 15* <:Hero_DarkMerlin:703020537089097789> is required\n\n" \
+                "For more info regarding the event, check out the **[Halloween Event](<https://daysbygone.wiki.gg/wiki/Halloween_Event#>)** wiki page", mention_author=False)
             await update_wrapped_data("?halloween", username=message.author.name, user_id=message.author.id)
 
         elif "?mammoths" in message_lower:
@@ -383,7 +384,7 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
                                     mention_author=False)
                 await update_wrapped_data("?mammoths", username=message.author.name, user_id=message.author.id)
 
-        elif "?guide" in message_lower:
+        elif "?guide" in message_lower or "?rateup" in message_lower:
             pass
 
         elif "?reset" in message_lower:
