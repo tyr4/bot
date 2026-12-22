@@ -1,17 +1,13 @@
-from typing import Optional
-
 import discord
 from discord import app_commands
 from discord.ext import commands
-import asyncio
 
-import csv
 import math
-from math import log, pow
+from math import pow
 from timeit import default_timer as timer
 
-from chestii.wrapped import update_wrapped_data
-from utils.mob_formula import get_mob, get_mob_range, get_mob_range_with_days
+from utils.wrapped_save import update_wrapped_data
+from utils.mob_formula import get_mob_range, get_mob_range_with_days
 
 double_rewind = False
 
@@ -1377,7 +1373,7 @@ class Formulas(commands.GroupCog, name="calc"):
                 await interaction.response.send_message(embed=embed)
         print("Done w/ Weapon Damage")
 
-        await update_wrapped_data("weapon_damage", old_day, new_day, invisible, username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("weapon_damage", interaction.user)
 
     @app_commands.command(name="daytodamage", description="Input a Day to receive the estimate one-shot damage "
                                                           "required to beat it")
@@ -1400,8 +1396,7 @@ class Formulas(commands.GroupCog, name="calc"):
             await interaction.followup.send(embed=embed)
         print("Done w/ Damage to Day")
 
-        await update_wrapped_data("day_to_damage", day, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("day_to_damage", interaction.user)
 
     @app_commands.command(name="damagetoday", description="Input the damage number of your DPS Hero to get an estimate "
                                                           "of your one-shot pushing range")
@@ -1426,8 +1421,7 @@ class Formulas(commands.GroupCog, name="calc"):
             await interaction.followup.send(embed=embed)
         print("Done w/ Damage to Day")
 
-        await update_wrapped_data("damage_to_day", damage, suffix, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("damage_to_day", interaction.user)
 
     @app_commands.command(name="multiplier", description="Input a damage multiplier to receive a Day equivalent")
     @app_commands.describe(multiplier="Multiplier value of the number you want to calculate. Example: A x50 multiplier is worth 62 days")
@@ -1452,8 +1446,7 @@ class Formulas(commands.GroupCog, name="calc"):
                 await interaction.response.send_message(embed=embed)
         print("Done w/ Multiplier")
 
-        await update_wrapped_data("multiplier", multiplier, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("multiplier", interaction.user)
 
     @app_commands.command(name="rewindspots", description="Input a day & the days to look ahead to receive the Rewind "
                                                           "Scores for the said spots. Max 500.")
@@ -1482,8 +1475,7 @@ class Formulas(commands.GroupCog, name="calc"):
                 , ephemeral=True)
         print("Done w/ Rewind Spots")
 
-        await update_wrapped_data("rewind_spots", starting_day, days_to_look_ahead, tj, express, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("rewind_spots", interaction.user)
 
     @app_commands.command(name="detailed_rewindspot", description="Input a day to receive detailed info on the spot ("
                                                                   "each Mob and Boss for each portal)")
@@ -1510,8 +1502,7 @@ class Formulas(commands.GroupCog, name="calc"):
                 await interaction.response.send_message(embed=embed)
         print("Done w/ Detailed Spot")
 
-        await update_wrapped_data("detailed_rewindspot", day, tj, express, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("detailed_rewindspot", interaction.user)
 
     @app_commands.command(name="best_rewindspot", description="Input a day & the days to look ahead to receive the day with the "
                                                               "best Rewind Score")
@@ -1539,8 +1530,7 @@ class Formulas(commands.GroupCog, name="calc"):
                                                     "not available below Day 1000.", ephemeral=True)
         print("Done w/ Best Spots")
 
-        await update_wrapped_data("best_rewindspot", starting_day, days_to_look_ahead, tj, express, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("best_rewindspot", interaction.user)
 
     @app_commands.command(name="optimal_rewind",
                           description="Input your elixir data to receive the minimum amount of rewinds for your goal")
@@ -1583,8 +1573,7 @@ class Formulas(commands.GroupCog, name="calc"):
 
         print("Done w/ Elixir calc")
 
-        await update_wrapped_data("optimal_rewind", em_level, elixir_per_rewind, all_skills_old, all_skills_new, include_boss_slayer, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("optimal_rewind", interaction.user)
 
     @app_commands.command(name="nextmobs", description="Input your current day, the range you want to look up for and get the next mobs")
     @app_commands.describe(starting_day="The starting day for the calculation")
@@ -1614,8 +1603,7 @@ class Formulas(commands.GroupCog, name="calc"):
             await interaction.response.send_message(embed=embed)
 
         print("Done w/ Mob Data")
-        await update_wrapped_data("mob_data", starting_day, how_many, filter_by.value, invisible, username=interaction.user.name,
-                            user_id=interaction.user.id)
+        await update_wrapped_data("mob_data", interaction.user)
         
     # @app_commands.command(name="dungeon_gold",
     #                       description="Input your dungeon data to receive the best way to spend your keys")

@@ -10,7 +10,7 @@ from discord.ext import commands
 
 from chestii.funni import rateup_embed
 from chestii.void_deals import build_embed_today_deals
-from chestii.wrapped import update_wrapped_data
+from utils.wrapped_save import update_wrapped_data
 
 with open('raids_list.json', 'r+') as json_file:
     raids_list = json.load(json_file)
@@ -127,7 +127,7 @@ class MessageReplies(commands.Cog):
                 f"Weekly Hero Rate-up: https://discord.com/channels/570929677732937738/570929677732937740/1369768813272371210",
                 mention_author=False, embed=embed)
 
-            await update_wrapped_data("?rateup", username=message.author.name, user_id=message.author.id)
+            await update_wrapped_data("?rateup", message.author)
 
         if ("🐊" in message.content.lower() and "🎷" in message.content.lower()) or (
                 "crocodile" in message.content.lower() and "saxophone" in message.content.lower()):
@@ -143,7 +143,7 @@ class MessageReplies(commands.Cog):
             embed, file = build_embed_today_deals()
             await message.reply(embed=embed, file=file, mention_author=False)
 
-            await update_wrapped_data("?deals", username=message.author.name, user_id=message.author.id)
+            await update_wrapped_data("?deals", message.author)
 
         if message.channel.id not in raids_channel_exclusion_list or parent_id not in raids_channel_exclusion_list:
             if message.author.id not in raids_list['list'] and 'raids' in message.content.lower():
@@ -159,7 +159,7 @@ class MessageReplies(commands.Cog):
                 chanel = self.bot.get_channel(1224041578407002153)
                 await chanel.send(file=discord.File('raids_list.json'))
 
-                await update_wrapped_data("raids", username=message.author.name, user_id=message.author.id)
+                await update_wrapped_data("raids", message.author)
 
 
 async def setup(bot: commands.Bot) -> None:

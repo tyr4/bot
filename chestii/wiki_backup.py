@@ -9,7 +9,9 @@ def build_changes_text(names: dict):
     message = "\n"
 
     for name in names:
-        message += f"`{name["title"]} ({name["author"]})` [View Diff]({name["diff_link"]})\n"
+        message += f"`{name["title"]} ({name["author"]})`"
+        diff = name.get("diff_link", "")
+        message += f" [View Diff]({diff})\n" if diff else "\n"
 
     # character limit
     message = message[:1000]
@@ -51,7 +53,7 @@ async def build_changes_embed():
 class WikiBackup(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.backup_channel_id = 1583950566793678878
+        self.backup_channel_id = 1583998259167240283
         self.backup_channel = None
         self.lock = asyncio.Lock()
 
@@ -59,6 +61,9 @@ class WikiBackup(commands.Cog):
 
     @tasks.loop(minutes=5)
     async def send_backup_to_channel(self):
+        if self.backup_channel is None:
+            return
+
         if self.lock.locked():
             print("A backup is in progress")
             return
@@ -81,6 +86,9 @@ class WikiBackup(commands.Cog):
     async def before_send_backup_to_channel(self):
         print("se asteapta wiki backup")
         await self.bot.wait_until_ready()
+
+        if self.bot.user.id == 1577381910995406848:
+            return
 
         self.backup_channel = await self.bot.fetch_channel(self.backup_channel_id)
         print(self.backup_channel)

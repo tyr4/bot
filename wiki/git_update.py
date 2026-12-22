@@ -1,9 +1,12 @@
+import json
 import os, requests
 import hashlib
+import pathlib
 import time
 
 from wiki import page_getter as wiki
 from pathlib import PurePosixPath
+
 
 REPO = "tyr4/wiki-backup"
 BRANCH = "main"
@@ -21,6 +24,25 @@ REQUEST_COOLDOWN = 0.75
 added_dicts = []
 modified_dicts = []
 deleted_dicts = []
+commit_number = {"number": 0}
+
+def load_commit_number():
+    data = {}
+
+    with open('commit_number.json', 'r') as json_file:
+        data = json.load(json_file)
+
+    return data
+
+def save_commit_number(data):
+    path = pathlib.Path("commit_number.json")
+    tmp = path.with_suffix(".tmp")
+
+    with tmp.open("w") as f:
+        f.seek(0)
+        json.dump(data, f, indent=4)
+
+    tmp.replace(path)
 
 def gh(method, path, **kwargs):
     r = requests.request(method, f"https://api.github.com/repos/{REPO}{path}",
@@ -86,7 +108,7 @@ def commit_message_deleted(path):
     return parse_commit_dict(logs) + "\n"
 
 def build_all_commit_messages(files, added: list[str], modified: list[str], deleted: list[str]):
-    message = ""
+    message = f"({commit_number["number"]}) "
 
     # first build the first line
     added_part = f"Added: ({len(added)}): {', '.join(added)}\n" if len(added) > 0 else ""
@@ -126,6 +148,8 @@ def build_return_dict(files, added: list[str], modified: list[str], deleted: lis
         result[page] = files[page]
 
 def commit_files():
+    global commit_number
+
     added_dicts.clear()
     modified_dicts.clear()
     deleted_dicts.clear()
@@ -149,6 +173,10 @@ def commit_files():
     print(added, modified, deleted)
     if not (added or modified or deleted):
         return None
+
+    commit_number = load_commit_number()
+    commit_number["number"] += 1
+    save_commit_number(commit_number)
 
     entries = [{"path": path, "mode": "100644", "type": "blob", "content": files[path]["text"]}
                for path in added + modified]

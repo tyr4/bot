@@ -92,7 +92,7 @@ def build_dict(pages: dict):
         path = filename(category + title)
         result[path] = {**page, "page_link": WIKI_URL + quote(title.replace(" ", "_"), safe="/:")}
 
-        print(f"Finished building dict for {title}")
+        # print(f"Finished building dict for {title}")
 
     return result
 

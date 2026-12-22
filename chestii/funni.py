@@ -4,27 +4,18 @@ import discord
 from discord.ext import commands, tasks
 from random import randint
 import asyncio
-import re
 from datetime import datetime, timezone, timedelta
 import json
 
-from chestii.wrapped import update_wrapped_data
+from utils.wrapped_save import update_wrapped_data, update_kuru_data
 from chestii.void_deals import build_embed_today_deals, should_send_deals_today, build_void_deals_ping, \
     build_embed_pinned_message, should_update_pin_today
 
 log_ok = 0
 kuru_lock = asyncio.Lock()
 
-
 with open('update_list.json', 'r+') as json_file:
     update_list = json.load(json_file)
-
-async def update_update_list(user_id: int, update_list):
-    with open('update_list.json', 'r+') as json_file:
-        data = json.load(json_file)
-        data['list'] = update_list['list']
-        json_file.seek(0)
-        json.dump(data, json_file, indent=4)
 
 
 def rateup_embed():
@@ -133,37 +124,6 @@ def rateup_embed():
     return embed
 
 
-# def init_sheet():
-#     # Path to your service account key file
-#     SERVICE_ACCOUNT_FILE = 'google_sheets_api_key.json'
-#
-#     # Define the scope
-#     SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
-#
-#     # Authenticate using the service account key
-#     creds = Credentials.from_service_account_file(SERVICE_ACCOUNT_FILE, scopes=SCOPES)
-#
-#     # Use gspread to access the Google Sheets API
-#     gc = gspread.authorize(creds)
-#
-#     # Open the Google Sheet by its title or URL
-#     sheet = gc.open_by_key("1cq3kCdWNpyiOA_XKiUPi62XyspexsgyIP48yMkGmEqM")
-#     worksheet = sheet.worksheet('Sheet1')
-#
-#     return sheet, worksheet
-
-
-def filter_application_text(text_input):
-    text_input = text_input.replace("**", "")
-    text_input = text_input.split("\n")
-
-    for i in range(0, len(text_input)):
-        index = text_input[i].find(":")
-        text_input[i] = text_input[i][(index + 1 if index != -1 else 0):].lstrip()
-
-    return text_input
-
-
 def load_kuru_data():
     kuru_data = {}
 
@@ -226,6 +186,43 @@ async def update(user_id: str, name, mode):
 
         save_kuru_data(data)
 
+KURU_GUILDS = {570929677732937738, 993818190008287283}
+
+NO_ROLL_CHANNELS = {1367130635801722972}  # nothing happens here at all
+# only kurus 1 and 2 (the reactions) can happen in these, the replies (3-8) are blocked
+NO_REPLY_CHANNELS = NO_ROLL_CHANNELS | {696035168414072913, 1069249122428780636}
+
+BREAD_USER = 556836294710525952
+BREAD_PHRASE = "hmm i think im gonna get a bread now."  # guarantees kuru 4 for BREAD_USER
+
+# test channels (matched by name) that guarantee these kurus on every message
+FORCED_KURUS = {
+    "amogus-testing": {1, 2},
+    "amogus": {3, 5, 6, 7, 8},
+}
+
+KURUKURU = "<a:kurukuru:1113242215083421707>"
+KURUKURU2 = "<a:kurukuru2:1139252590278889529>"
+DANCY = "<a:dancy:1461348000977653760>"
+
+# kuru type -> (1-in-N odds, reply content, attach kuru-kuru.gif?)
+# kurus 1 and 2 are reactions and are handled separately
+REPLY_KURUS = {
+    3: (10_000, KURUKURU, False),
+    4: (100_000, "https://tenor.com/view/kuru-kuru-gif-10882574602170874277", False),
+    5: (5_000, DANCY, False),
+    6: (50_000, "https://cdn.discordapp.com/emojis/1458461038889664523.gif?size=1024", False),
+    7: (500_000, DANCY * 10, False),
+    8: (1_000_000, DANCY * 10, True),
+}
+
+DATA_BACKUP_CHANNEL = 1224041578407002153
+WRAPPED_BACKUP_CHANNEL = 1456699085422727402
+
+
+def roll(odds: int) -> bool:
+    return randint(1, odds) == odds
+
 
 embed_message_general = None
 general_channel = None
@@ -234,13 +231,12 @@ embed_message_help = None
 void_plus_channel = None
 void_plus_message = None
 
-
 class Funni(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        # self.check_rateup_embed.start()
-        # self.check_void_deals_daily.start()
-        # self.check_void_deals_embed.start()
+        self.check_rateup_embed.start()
+        self.check_void_deals_daily.start()
+        self.check_void_deals_embed.start()
 
     @commands.command()
     # @commands.has_permissions(manage_messages=True)
@@ -263,13 +259,6 @@ class Funni(commands.Cog):
         await embed_message_general.edit(embed=embed)
         await embed_message_help.edit(embed=embed)
 
-        # log_channel = self.bot.get_channel(1319074955492589649)
-        # if not log_ok and datetime.datetime.now(tz=pytz.utc).hour == 14:
-        #     log_ok = 1
-        #     async for message in log_channel.history(limit=None):
-        #         await message.delete()
-        #         await asyncio.sleep(1)
-
     @tasks.loop(seconds=1)
     async def check_void_deals_daily(self):
         global void_plus_channel
@@ -285,7 +274,6 @@ class Funni(commands.Cog):
         global void_plus_channel
         global void_plus_message
 
-        # print(should_update_pin_today())
         if should_update_pin_today():
             embed, file = build_embed_pinned_message()
             await void_plus_message.edit(embed=embed, attachments=[file])
@@ -316,17 +304,6 @@ class Funni(commands.Cog):
 
         embed_message_general = await general_channel.fetch_message(1369768813272371210)
         embed_message_help = await help_channel.fetch_message(1453161876375601196)
-
-    # @commands.command()
-    # @commands.has_permissions(administrator=True)
-    # async def angel(self, ctx, *, arg):
-    #     print(arg)
-    #     channel = self.bot.get_channel(1240742251420712990)
-    #     if ctx.author.id != 839495136500514886:
-    #         await channel.send(f"**{ctx.author}** ({ctx.author.id}): **{arg}**")
-    #         await ctx.channel.send(arg)
-
-    #     await ctx.message.delete()
 
     @commands.Cog.listener()
     async def on_message_edit(self, message_before, message_after):
@@ -382,41 +359,14 @@ class Funni(commands.Cog):
 
             string = (f'# {user} {user_id} #{channel.name}\n'
                       f'**Reacted "{payload.emoji.name}" to the message:** \n"`{message.content}`"')
-            # if payload.emoji.name.lower() in emoji_list:
-            #     string += " <@556836294710525952>"
-
             string += '\n~~                                        ~~'
 
             await log_channel.send(string)
             await asyncio.sleep(5)
 
-    @commands.command()
-    @commands.has_permissions(administrator=True)
-    async def kuro(self, ctx, *, arg):
-        user = self.bot.get_user(556836294710525952)
-        await user.send(arg)
-        print('am primit')
-
-    @commands.command()
-    @commands.has_permissions(administrator=True)
-    async def gala(self, ctx):
-        user = await self.bot.fetch_user(313692765429170177)
-        dm = await user.create_dm()
-
-        async for message in dm.history(limit=9999):
-            print(
-                message.author.id,
-                message.content,
-                message.created_at
-            )
-            if message.attachments:
-                for attachment in message.attachments:
-                    print(attachment.url)
 
     @commands.command()
     async def ask(self, ctx):
-        # if ctx.guild.id == 570929677732937738 and ctx.author.id != 556836294710525952:
-        # return
         try:
             if ctx.guild.id == 570929677732937738 and ctx.author.id != 556836294710525952:
                 return
@@ -432,110 +382,60 @@ class Funni(commands.Cog):
             else:
                 await ctx.reply("<a:NoNoNoNoNo:1279088570350571673>", mention_author=False)
 
-    # @commands.command()
-    # @commands.has_permissions(administrator=True)
-    # async def alpha_history(self, ctx, channel_id):
-    #     data = datetime.datetime(2025, 8, 20, tzinfo=pytz.utc)
-    #     channel = self.bot.get_channel(int(channel_id))
-    #     counter = 0
-    #     start = time.time()
-    #     matrix = []
-    #
-    #     async for message in channel.history(limit=None, after=data):
-    #         if message.author.id == 151495292418654210:
-    #             continue
-    #
-    #         counter += 1
-    #         filtered_text = [message.author.display_name, message.author.name, message.created_at.strftime("%Y-%m-%d %H:%M:%S"), str(message.author.id), str(message.content)]
-    #         matrix.append(filtered_text)
-    #         print(filtered_text)
-    #
-    #     dump_all_info_alpha_sheet(matrix)
-    #
-    #     end = time.time()
-    #     await ctx.reply(f"{counter} messages found in <#{1102311924735168517}> in {format(end - start, '.2f')}s!")
+    async def roll_kurus(self, message: discord.Message):
+        if message.channel.id in NO_ROLL_CHANNELS:
+            return
 
+        author = message.author
+        test_forced = FORCED_KURUS.get(str(message.channel), set())
+
+        forced = set(test_forced)
+        if author.id == BREAD_USER and message.content.lower() == BREAD_PHRASE:
+            forced.add(4)
+
+        def hit(kuru_type: int, odds: int) -> bool:
+            return kuru_type in forced or roll(odds)
+
+        hits = []
+
+        async def award(kuru_type: int):
+            hits.append(kuru_type)
+            await update(str(author.id), str(author), kuru_type)
+
+        # kuru 1 (reaction), and kuru 2 (second reaction) only if 1 happened
+        if hit(1, 1000):
+            await message.add_reaction(KURUKURU)
+            await award(1)
+
+            if hit(2, 5):
+                await message.add_reaction(KURUKURU2)
+                await award(2)
+
+        # kurus 3-8 (replies)
+        if message.channel.id not in NO_REPLY_CHANNELS:
+            for kuru_type, (odds, content, with_file) in REPLY_KURUS.items():
+                if not hit(kuru_type, odds):
+                    continue
+
+                extra = {"file": discord.File("kuru-kuru.gif")} if with_file else {}
+                await message.reply(content, mention_author=False, **extra)
+                await award(kuru_type)
+
+        # backups + wrapped, only for real awards (not the test channels)
+        if hits and not test_forced:
+            await self.bot.get_channel(DATA_BACKUP_CHANNEL).send(file=discord.File("data.json"))
+
+            await update_kuru_data(hits, user=author)
+
+            await self.bot.get_channel(WRAPPED_BACKUP_CHANNEL).send(file=discord.File("wrapped.json"))
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.id == 1135983715646976111:
             return
 
-        try:
-            if message.guild.id in [1030490217855074304, 570929677732937738, 748126143584141332, 1134464290477330432,
-                                    1412320952678613043]:
-                print(f"{message.author} imparte intelepciune: '{message.content}', #{message.channel}")
-        except Exception as e:
-            print(f"{message.author} imparte intelepciune: '{message.content}' DM")
-
-        if message.guild.id in [570929677732937738, 993818190008287283, 1507129472682426459]:
-            z = randint(1, 1000)
-            zplus = randint(1, 10000)
-            kurukuru_jackpo = randint(1, 100_000)
-            kurukuru2 = 0
-            dancyreply = randint(1, 5000)
-            dancygif = randint(1, 50_000)
-            dancyspam = randint(1, 500_000)
-            dancybread = randint(1, 1_000_000)
-
-            if (message.author.id == 556836294710525952 and str(
-                    message.content).lower() == "hmm i think im gonna get a bread now."):
-                kurukuru_jackpo = 100000
-
-            if message.author.id == 977660878080057344:
-                dancyspam = 0
-                dancybread = 0
-
-            if message.channel.id not in [1367130635801722972]:
-                if z == 1000 or str(message.channel) == "amogus-testing" and message.channel.id:
-                    await message.add_reaction("<a:kurukuru:1113242215083421707>")
-                    await update(str(message.author.id), str(message.author), 1)
-                    kurukuru2 = randint(1, 5)
-                    if kurukuru2 == 5 or str(message.channel) == "amogus-testing":
-                        await message.add_reaction("<a:kurukuru2:1139252590278889529>")
-                        await update(str(message.author.id), str(message.author), 2)
-
-                if message.channel.id not in [696035168414072913, 1069249122428780636, 1367130635801722972]:
-                    if kurukuru_jackpo == 100000:
-                        if message.author.id == 977660878080057344:
-                            kurukuru_jackpo = 0
-                        else:
-                            await message.reply("https://tenor.com/view/kuru-kuru-gif-10882574602170874277",
-                                                mention_author=False)
-
-                            await update(str(message.author.id), str(message.author), 4)
-
-                    if zplus == 10000 or str(message.channel) == "amogus":
-                        await message.reply("<a:kurukuru:1113242215083421707>", mention_author=False)
-                        await update(str(message.author.id), str(message.author), 3)
-
-                    if dancyreply == 5000 or str(message.channel) == "amogus":
-                        await message.reply("<a:dancy:1461348000977653760>", mention_author=False)
-                        await update(str(message.author.id), str(message.author), 5)
-
-                    if dancygif == 50_000 or str(message.channel) == "amogus":
-                        await message.reply("https://cdn.discordapp.com/emojis/1458461038889664523.gif?size=1024",
-                                            mention_author=False)
-                        await update(str(message.author.id), str(message.author), 6)
-
-                    if dancyspam == 500_000 or str(message.channel) == "amogus":
-                        await message.reply(f"{'<a:dancy:1461348000977653760>' * 10}", mention_author=False)
-                        await update(str(message.author.id), str(message.author), 7)
-
-                    if dancybread == 1_000_000 or str(message.channel) == "amogus":
-                        await message.reply(f"{'<a:dancy:1461348000977653760>' * 10}",
-                                            file=discord.File("kuru-kuru.gif"), mention_author=False)
-                        await update(str(message.author.id), str(message.author), 8)
-
-                if zplus == 10000 or kurukuru_jackpo == 100000 or z == 1000 or dancyreply == 5000 or dancygif == 50_000 or dancyspam == 500_000 or dancybread == 1_000_000:
-                    chanel = self.bot.get_channel(1224041578407002153)
-                    await chanel.send(file=discord.File("data.json"))
-
-                    await update_wrapped_data("kurukuru", z == 1000, kurukuru2 == 5, zplus == 10000,
-                                              kurukuru_jackpo == 100000, username=str(message.author),
-                                              user_id=message.author.id)
-                    chanel = self.bot.get_channel(1456699085422727402)
-                    await chanel.send(file=discord.File("wrapped.json"))
+        if message.guild and message.guild.id in KURU_GUILDS:
+            await self.roll_kurus(message)
 
 async def setup(bot):
     await bot.add_cog(Funni(bot))

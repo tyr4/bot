@@ -1,5 +1,4 @@
-import datetime
-import pytz
+from collections import Counter
 
 import discord
 import random
@@ -7,40 +6,17 @@ from discord.ext import commands
 from discord import app_commands
 
 from PIL import Image, ImageSequence
-from io import BytesIO
 import asyncio
 import json
-import re
-import os
-import gspread
-from google.oauth2.service_account import Credentials
-import csv
 
-from chestii.wrapped import update_wrapped_data
+
+from utils.wrapped_save import update_wrapped_data
+from utils.wrapped_save import load_wrapped_data
+from utils.emote_getter import get_kuru_emote_and_description_by_index
 
 cooldown = False
 leaderboard_spots = [":first_place:", ":second_place:", ":third_place:", ":four:", ":five:", ":six:", ":seven:", ":eight:", ":nine:", ":keycap_ten:"]
-
-def init_sheet():
-    # Path to your service account key file
-    SERVICE_ACCOUNT_FILE = 'google_sheets_api_key.json'
-
-    # Define the scope
-    SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
-
-    # Authenticate using the service account key
-    creds = Credentials.from_service_account_file(SERVICE_ACCOUNT_FILE, scopes=SCOPES)
-
-    # Use gspread to access the Google Sheets API
-    gc = gspread.authorize(creds)
-
-    # Open the Google Sheet by its title or URL
-    sheet = gc.open_by_key("1v52n_je0xtmGRkokTA-oYEPd-0FGmDazVddayyKEv7Y")
-    worksheet = sheet.worksheet('dbg-ct')
-
-
-    return sheet, worksheet
-
+data = None
 
 def get_kuru_dict_key_by_value(value) -> str:
     if value == 1:
@@ -60,7 +36,7 @@ def get_kuru_dict_key_by_value(value) -> str:
     else:
         return "dancybread"
 
-def leaderboard(user: int, mode: int):
+def kurukuru_leaderboard(user: int, mode: int):
     with open('data.json', 'r') as json_file:
         data = json.load(json_file)
         kuru = get_kuru_dict_key_by_value(mode)
@@ -80,17 +56,20 @@ def leaderboard(user: int, mode: int):
                     7: "Dancy Spam",
                     8: "Dancy Bread"
                    }
+
         embed = discord.Embed(title=f"{lb_name[mode]} Leaderboard <a:kafkakurukuru:1118233531110412461>", color=0x71368a)
-        embed.add_field(name="__Kurukuru chances__", value=f"On any message, you have:\n"
-                                                       f"<a:kurukuru:1113242215083421707> Reaction - `1/1.000` Chance\n"
-                                                       f"<a:kurukuru2:1139252590278889529> Reaction - `1/5` Chance (if you get the first one)\n"
-                                                       f"<a:kurukuru:1113242215083421707> Reply - `1/10.000` Chance\n"
-                                                       f"<a:kurukurubread:1583563456064393457> GIF Reply - `1/100.000` Chance\n"
-                                                       f"<a:dancy:1583562759071604786> Reply - `1/5.000` Chance\n"
-                                                       f"<a:dancy:1583562759071604786> GIF - `1/50.000` Chance\n"
-                                                       f"<a:dancy:1583562759071604786> Spam - `1/500.000` Chance\n"
-                                                       f"<a:dancy:1583562759071604786> Bread - `1/1.000.000` Chance\n"
-                                                       f"", inline=False)
+        embed.add_field(name="__Kurukuru chances__",
+                        value=f"On any message, you have:\n"
+                              f"{get_kuru_emote_and_description_by_index(1)} - `1/1.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(2)} - `1/5` Chance (if you get the first one)\n"
+                              f"{get_kuru_emote_and_description_by_index(3)} - `1/10.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(4)} - `1/100.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(5)} - `1/5.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(6)} - `1/50.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(7)} - `1/500.000` Chance\n"
+                              f"{get_kuru_emote_and_description_by_index(8)} - `1/1.000.000` Chance\n"
+                              f"", inline=False)
+
         sorted_data = sorted(data.items(), key=lambda x: x[1].get(kuru, 0), reverse=True)
         for i, (key, value) in enumerate(sorted_data):
             spot = f"#{i + 1}" if i >= 10 else leaderboard_spots[i]
@@ -124,7 +103,6 @@ def leaderboard(user: int, mode: int):
                          icon_url="https://cdn.discordapp.com/emojis/1139252590278889529.gif")
 
         return embed
-
 
 def funni_gif(input):
     gif_path = "stab_empty.gif"
@@ -183,7 +161,6 @@ def funni_gif(input):
         frame = frame.convert('P', palette=Image.ADAPTIVE)
     frames[1].save("output.gif", save_all=True, append_images=frames[1:], loop=gif.info['loop'], disposal=2)
 
-
 def funni_pet(input):
     gif_path = "pet_template.gif"
     gif = Image.open(gif_path)
@@ -218,7 +195,6 @@ def funni_pet(input):
         frames.append(new_frame)
 
     frames[1].save("output.gif", save_all=True, append_images=frames[1:], loop=gif.info['loop'], disposal=2, duration=30)
-
 
 def outfit(helmet_rando, armor_rando, boots_rando, guild):
     player = Image.open("player default stance.png")
@@ -366,28 +342,179 @@ def outfit(helmet_rando, armor_rando, boots_rando, guild):
         player.save("defender drip.png")    
     print('Done!')
 
+def get_full_command_list(data) -> list:
+    usage = Counter()
 
-def update_counting_sheet(number, user, user_id, timestamp, message):
-    timestamp_str = timestamp.strftime("%d/%m/%Y %I:%M:%S %p")
-    data = [number, user, str(user_id), timestamp_str, message]
+    for user in data.values():
+        for cmd, cmd_data in user["commands"].items():
+            usage[cmd] += cmd_data["total_cmd_uses"]
 
-    # Read column A once (single API call)
-    col_a = worksheet.col_values(1)
-    first_empty_row = len(col_a) + 1
+    return sorted(usage, key=lambda cmd: (-usage[cmd], cmd))
 
-    # Write the row directly
-    worksheet.update(f"A{first_empty_row}:E{first_empty_row}", [data])
-    print(f"Appended to row {first_empty_row}")
+def get_nice_command_name(original):
+    return ("/" + original.replace("_", " ")) if not original.startswith("?") else original
 
 
-def update_with_matrix(matrice):
-    matrix_len = 1
-    for i in matrice:
-        matrix_len += 1
-    
-    worksheet.update(f"A2:E{matrix_len}", matrice)
+def sort_data_by_command(data, command: str):
+    sorted_data = sorted(data.items(), key=lambda kv: kv[1]["commands"].get(command, {}).get("total_cmd_uses", 0), reverse=True)
+    return sorted_data
 
-sheet, worksheet = init_sheet()
+def short_recap(user_id, year):
+    global data
+
+    print("Short recap:")
+    if data is None:
+        data = load_wrapped_data() # TODO: pass year here
+
+    embed = discord.Embed(title=f"Short Recap", color=0x71368a)
+
+    user_data = data[str(user_id)]
+    sorted_cmds = sorted(user_data["commands"].items(), key=lambda kv: kv[1]["total_cmd_uses"], reverse=True)
+    sorted_kurus = sorted(user_data["kurus"]["kuru_counts"].items(), key=lambda kv: kv[1], reverse=True)
+
+    nice_top1_cmd = get_nice_command_name(sorted_cmds[0][0])
+    nice_last1_cmd = get_nice_command_name(sorted_cmds[-1][0])
+
+    sorted_non_0_kuru = [pair for pair in sorted_kurus if pair[1] != 0]
+    nice_top_kuru = get_kuru_emote_and_description_by_index(int(sorted_kurus[0][0]))
+    nice_last_kuru = get_kuru_emote_and_description_by_index(int(sorted_non_0_kuru[-1][0]))
+
+    short_command_breakdown = (f"You used **{user_data["total_cmd_uses"]} commands** this year! Your **most used** command was `{nice_top1_cmd}` "
+                      f"with **{sorted_cmds[0][1]["total_cmd_uses"]} uses**, and the **least used** command was `{nice_last1_cmd}` "
+                      f"with **{sorted_cmds[-1][1]["total_cmd_uses"]} uses!**")
+
+    short_kuru_breakdown = (f"You got **{user_data["total_kurus"]} kurukurus** this year! Your **most received** kurukuru was "
+                            f"**{nice_top_kuru}** **({sorted_kurus[0][1]} times)**, and the **least received** kurukuru was **{nice_last_kuru}** "
+                            f"**({sorted_non_0_kuru[-1][1]} times)!**")
+
+    embed.add_field(name="Short Command Breakdown", value=short_command_breakdown, inline=False)
+    embed.add_field(name="Short Kurukuru Breakdown", value=short_kuru_breakdown, inline=False)
+
+    cmd_usage_data = ""
+    sorted_user_cmds = sorted(user_data["commands"].items(), key=lambda kv: kv[1]["total_cmd_uses"], reverse=True)
+
+    embed.add_field(name="Command usage data", value="", inline=False)
+
+    for cmd, cmd_data in sorted_user_cmds:
+        nice_name = get_nice_command_name(cmd)
+        text = f"You used the `{nice_name}` command a total of **{cmd_data["total_cmd_uses"]} times!**\n"
+
+        if len(cmd_usage_data) + len(text) > 1024:
+            embed.add_field(name="", value=cmd_usage_data, inline=False)
+            cmd_usage_data = ""
+
+        cmd_usage_data += f"You used the `{nice_name}` command a total of **{cmd_data["total_cmd_uses"]} times!**\n"
+
+    kuru_count_data = f"You got a total of **{user_data["total_kurus"]} kurukurus** this year, with the top 3 ones being:\n"
+    for pair in sorted_kurus[:3]:
+        kuru_count_data += f"**{get_kuru_emote_and_description_by_index(int(pair[0]))}**, with a count of **{pair[1]}**!\n"
+
+    embed.add_field(name="Command usage data", value=cmd_usage_data[:1020], inline=False)
+    if len(cmd_usage_data) > 1020:
+        embed.add_field(name="", value=cmd_usage_data[1020:], inline=False)
+
+    embed.add_field(name="Kurukuru count data", value=kuru_count_data, inline=False)
+
+    return embed
+
+_ranking_cache = {}
+
+def command_uses(user, command: str) -> int:
+    return user["commands"].get(command, {}).get("total_cmd_uses", 0)
+
+def get_ranking(data, command: str):
+    if command not in _ranking_cache:
+        sorted_data = sort_data_by_command(data, command)
+        positions = {uid: i for i, (uid, _) in enumerate(sorted_data)}
+        total_uses = sum(command_uses(user, command) for _, user in sorted_data)
+        _ranking_cache[command] = (sorted_data, positions, total_uses)
+
+    return _ranking_cache[command]
+
+
+def global_top10_for_commands(data, command: str, caller_id):
+    sorted_data, positions, total_uses = get_ranking(data, command)
+
+    embed = discord.Embed(title=f"Top 10 for the __{get_nice_command_name(command)}__ command!", color=0x71368a)
+    embed.add_field(name=f"Total uses: {total_uses}", value="", inline=False)
+
+    output = ""
+    for i, (user_id, user_data) in enumerate(sorted_data[:10]):
+        uses = command_uses(user_data, command)
+        if uses == 0:
+            break  # sorted, so everyone after this is also 0
+
+        output += f"{leaderboard_spots[i]} <@{user_id}> ({user_data['username']}) - **{uses} uses**\n"
+
+    embed.add_field(name="TOP 10", value=output or "Nobody yet!", inline=False)
+
+    i = positions.get(str(caller_id))  # O(1) lookup, ids are strings in the data
+    if i is None or command_uses(sorted_data[i][1], command) == 0:
+        self_output = "Nothing here :("
+    else:
+        user_data = sorted_data[i][1]
+        spot = leaderboard_spots[i] if i < 10 else f"#{i + 1}"
+        self_output = f"{spot} <@{caller_id}> ({user_data['username']}) - **{command_uses(user_data, command)} uses**"
+
+    embed.add_field(name="You", value=self_output, inline=False)
+
+    return embed
+
+def kuru_count(user, kuru_id) -> int:
+    return user.get("kurus", {}).get("kuru_counts", {}).get(str(kuru_id), 0)
+
+def global_top10_for_kurus(data, kuru_id, caller_id):
+    kuru_id = str(kuru_id)
+
+    sorted_data = sorted(data.items(), key=lambda kv: kuru_count(kv[1], kuru_id), reverse=True)
+    total = sum(kuru_count(user, kuru_id) for _, user in sorted_data)
+
+    nice_kuru = get_kuru_emote_and_description_by_index(int(kuru_id))
+    embed = discord.Embed(title=f"Top 10 for {nice_kuru}!", color=0x71368a)
+    embed.add_field(name=f"Total received: {total}", value="", inline=False)
+
+    output = ""
+    for i, (user_id, user_data) in enumerate(sorted_data[:10]):
+        count = kuru_count(user_data, kuru_id)
+        if count == 0:
+            break
+
+        output += f"{leaderboard_spots[i]} <@{user_id}> ({user_data['username']}) - **{count} times**\n"
+
+    embed.add_field(name="TOP 10", value=output or "Nobody yet!", inline=False)
+
+    # scan for the caller's position, stops as soon as it finds them
+    i = next((i for i, (uid, _) in enumerate(sorted_data) if uid == str(caller_id)), None)
+
+    if i is None or kuru_count(sorted_data[i][1], kuru_id) == 0:
+        self_output = "Nothing here :("
+    else:
+        user_data = sorted_data[i][1]
+        spot = leaderboard_spots[i] if i < 10 else f"#{i + 1}"
+        self_output = f"{spot} <@{caller_id}> ({user_data['username']}) - **{kuru_count(user_data, kuru_id)} times**"
+
+    embed.add_field(name="You", value=self_output, inline=False)
+
+    return embed
+
+# def global_top_recap(year):
+#     global data
+#
+#     if data is None:
+#         data = load_wrapped_data()
+#
+#     global_data = data[str(year)]
+#     sorted_command_list = get_full_command_list(global_data)
+#     sorted_per_user = sorted(global_data, key=lambda uid: global_data[uid]["total_cmd_uses"] , reverse=True)
+#
+#     for command in sorted_command_list:
+#         print(f"\nCommand: `{get_nice_command_name(command)}`", end='')
+#         global_top10_for_commands(global_data, command)
+#
+#     print("\nTop uses per user:")
+#     for i in range(0, 11):
+#         print(f"{global_data[sorted_per_user[i]]["username"]}, total uses: {global_data[sorted_per_user[i]]["total_cmd_uses"]}")
+
 
 class MoveButtons(discord.ui.View):
     def __init__(self):
@@ -396,79 +523,167 @@ class MoveButtons(discord.ui.View):
 
     @discord.ui.button(label="React #1", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="react1")
     async def kurukuru_react_1(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 1
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="React #2", emoji="<a:kurukuru2:1139252590278889529>", style=discord.ButtonStyle.blurple, custom_id="react2")
     async def kurukuru_react_2(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 2
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #1", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="reply1")
     async def kurukuru_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 3
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="GIF #1", emoji="<a:kurukurubread:1583563456064393457>", style=discord.ButtonStyle.blurple, custom_id="gif1")
     async def kurukuru_gif(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 4
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple, custom_id="reply2")
     async def dancy_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 5
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="GIF #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="gif2")
     async def dancy_gif(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 6
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #3", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="reply3")
     async def dancy_reply3(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 7
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="Reply & GIF #1", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="replygif")
     async def dancy_replygif(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-
         self.kuru_mode = 8
-        embed = leaderboard(interaction.user.id, self.kuru_mode)
+        embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(view=self, embed=embed)
+        await interaction.edit_original_response(embed=embed, view=self)
 
+class WrappedCommandButtons(discord.ui.View):
+    def __init__(self):
+        global data
+        super().__init__(timeout=None)
+
+        if data is None:
+            data = load_wrapped_data()
+
+        self.command_list = get_full_command_list(data)
+        self.max_cmd = len(self.command_list)
+        self.current_cmd = 0
+
+    @discord.ui.button(label="Previous", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.red, custom_id="previouscmd")
+    async def previous_cmd(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.current_cmd = (max(0, self.current_cmd - 1)) % self.max_cmd
+
+        embed = global_top10_for_commands(data, self.command_list[self.current_cmd], interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="Next", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="nextcmd")
+    async def next_cmd(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.current_cmd = (self.current_cmd + 1) % self.max_cmd
+
+        embed = global_top10_for_commands(data, self.command_list[self.current_cmd], interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="Short Recap", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="short")
+    async def short_recap(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = short_recap(interaction.user.id, "2026")
+
+        await interaction.response.edit_message(embed=embed, view=InitialWrappedView())
+
+    @discord.ui.button(label="Global Kurukuru Leaderboard", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="globalkuru")
+    async def global_kuru_leaderboard(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = global_top10_for_kurus(data, 1, interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=WrappedKuruButtons())
+
+class WrappedKuruButtons(discord.ui.View):
+    def __init__(self):
+        global data
+        super().__init__(timeout=None)
+
+        if data is None:
+            data = load_wrapped_data()
+
+        self.command_list = get_full_command_list(data)
+        self.max_kuru = 9
+        self.current_kuru = 1
+
+    @discord.ui.button(label="Previous", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.red, custom_id="previouskuru")
+    async def previous_kuru(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.current_kuru = (max(0, self.current_kuru - 1)) % self.max_kuru
+        if self.current_kuru == 0:
+            self.current_kuru = 4
+
+        embed = global_top10_for_kurus(data, self.current_kuru, interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="Next", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="nextkuru")
+    async def next_kuru(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.current_kuru = max((max(0, self.current_kuru + 1)) % self.max_kuru, 1)
+
+        embed = global_top10_for_kurus(data, self.current_kuru, interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="Short Recap", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="short")
+    async def short_recap(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = short_recap(interaction.user.id, "2026")
+
+        await interaction.response.edit_message(embed=embed, view=InitialWrappedView())
+
+    @discord.ui.button(label="Global Command Leaderboard", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="globalcmd")
+    async def global_cmd_leaderboard(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = global_top10_for_commands(data, self.command_list[0], interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=WrappedCommandButtons())
+
+
+class InitialWrappedView(discord.ui.View):
+    def __init__(self):
+        global data
+        super().__init__(timeout=None)
+
+        if data is None:
+            data = load_wrapped_data()
+
+        self.command_list = get_full_command_list(data)
+
+    @discord.ui.button(label="Global Command Leaderboard", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="globalcmd")
+    async def global_cmd_leaderboard(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = global_top10_for_commands(data, self.command_list[0], interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=WrappedCommandButtons())
+
+    @discord.ui.button(label="Global Kurukuru Leaderboard", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="globalkuru")
+    async def global_kuru_leaderboard(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = global_top10_for_kurus(data, 1, interaction.user.id)
+
+        await interaction.response.edit_message(embed=embed, view=WrappedKuruButtons())
 
 class Fun(commands.GroupCog, name="fun"):
     def __init__(self, bot: commands.Bot) -> None:
@@ -531,8 +746,7 @@ class Fun(commands.GroupCog, name="fun"):
 
         await interaction.followup.send(emote)
 
-        await update_wrapped_data("stab", user.name, user.id, invisible, username=interaction.user.name,
-                    user_id=interaction.user.id)
+        await update_wrapped_data("stab", interaction.user)
 
     @app_commands.command(name="pet", description="Pet someone idk")
     @app_commands.checks.cooldown(1, 10.0, key=lambda i: i.guild_id)
@@ -565,8 +779,7 @@ class Fun(commands.GroupCog, name="fun"):
 
         await interaction.followup.send(emote)
 
-        await update_wrapped_data("pet", user.name, user.id, invisible, username=interaction.user.name,
-            user_id=interaction.user.id)
+        await update_wrapped_data("pet", interaction.user)
 
     @app_commands.command(name="defender_outfit", description="Visual representation of gear on Defender")
     @app_commands.describe(helmet="Pick the first option if the helmet you want is in the 2nd list, else pick one from here")
@@ -599,7 +812,8 @@ class Fun(commands.GroupCog, name="fun"):
         discord.app_commands.Choice(name='Santa Hat', value=28),
         discord.app_commands.Choice(name='Steampunk Goggles', value=31),
 
-    ], rest_of_the_helmets=[
+    ],
+        rest_of_the_helmets=[
         discord.app_commands.Choice(name='Pick this if you already made your choice', value=69),
         discord.app_commands.Choice(name='Steel Helm', value=0),
         discord.app_commands.Choice(name='Straw Hat', value=17),
@@ -610,7 +824,8 @@ class Fun(commands.GroupCog, name="fun"):
         discord.app_commands.Choice(name='Top Hat', value=6),
         discord.app_commands.Choice(name='Transparent Cap', value=100),
         discord.app_commands.Choice(name='Voidmask', value=2),
-    ], chestplate=[
+    ],
+        chestplate=[
         discord.app_commands.Choice(name='Abyssal Armor', value=14),
         discord.app_commands.Choice(name='Apron', value=7),
         discord.app_commands.Choice(name='Away Jersey', value=16),
@@ -634,7 +849,8 @@ class Fun(commands.GroupCog, name="fun"):
         discord.app_commands.Choice(name='Shaolin Armor', value=6),
         discord.app_commands.Choice(name='Transparent Armor', value=100),
         discord.app_commands.Choice(name='Vestige Armor', value=13),
-    ], boots=[
+    ],
+        boots=[
         discord.app_commands.Choice(name='Aquamarine Boots', value=20),
         discord.app_commands.Choice(name='Arctic Boots', value=3),
         discord.app_commands.Choice(name='Boots of Steel', value=1),
@@ -673,8 +889,7 @@ class Fun(commands.GroupCog, name="fun"):
             await interaction.response.send_message(file=discord.File('defender drip.png'))
         await interaction.response.send_message(file=discord.File('defender drip.png'))
 
-        await update_wrapped_data("defender_outfit", helm_value, chestplate.value, boots.value, invisible, username=interaction.user.name,
-            user_id=interaction.user.id)
+        await update_wrapped_data("defender_outfit", interaction.user)
 
     @app_commands.command(name="random_defender_outfit", description="Visual representation of random gear on Defender")
     @app_commands.describe(invisible="Enabling this will only make the command visible for you (automatically off for #bot-commands")
@@ -699,14 +914,13 @@ class Fun(commands.GroupCog, name="fun"):
             await interaction.response.send_message(file=discord.File('defender drip.png'))
         await interaction.response.send_message(file=discord.File('defender drip.png'))
 
-        await update_wrapped_data("random_defender_outfit", invisible, username=interaction.user.name,
-            user_id=interaction.user.id)
+        await update_wrapped_data("random_defender_outfit", interaction.user)
 
     @app_commands.command(name="kurukuru_leaderboard", description="Leaderboard for the Kurukuru reactions/replies")
     @app_commands.describe(invisible="Enabling this will only make the command visible for you (automatically off for #bot-commands")
     async def kurukuru_leaderboard(self, interaction: discord.Interaction, invisible: bool = True):
         if interaction.guild.id in [570929677732937738, 993818190008287283]:
-            embed = leaderboard(interaction.user.id, 1)
+            embed = kurukuru_leaderboard(interaction.user.id, 1)
             view = MoveButtons()
 
             if interaction.channel.name in ["bot", "amogus-testing", "bot-commands"]:
@@ -718,63 +932,19 @@ class Fun(commands.GroupCog, name="fun"):
         else:
             await interaction.response.send_message("This only works in the official Days Bygone server.", ephemeral=True)
 
-        await update_wrapped_data("kurukuru_leaderboard", 1, invisible, username=interaction.user.name,
-            user_id=interaction.user.id)
+        await update_wrapped_data("kurukuru_leaderboard", interaction.user)
 
+    @app_commands.command(name="wrapped", description="Shows your yearly breakdown for bot usage and kurukurus rolled")
+    async def wrapped(self, interaction: discord.Interaction, invisible: bool = True):
+        embed = short_recap(interaction.user.id, "2026")
+        view = InitialWrappedView()
 
-    @commands.Cog.listener()
-    async def on_message(self, message):
-        if message.author == self.bot.user:
-            return
-
-        if message.channel.name == "counting-game" and message.guild.id == 570929677732937738:
-            if message.author.id == 639599059036012605 and "ruined it" in message.content.lower():
-                number = re.findall(r'^\D*(\d+)',str(message.content)[21:])[0]
-                print(number)
-                original_message = None
-
-                if message.reference and isinstance(message.reference.resolved, discord.Message):
-                    original_message = message.reference.resolved
-                elif message.reference:
-                    # Fallback if the message isn't cached
-                    channel = message.channel
-                    original_message = await channel.fetch_message(message.reference.message_id)
-
-
-                update_counting_sheet(number, original_message.author.display_name, original_message.author.id, datetime.datetime.now(), str(original_message.content))
-
-    @commands.command()
-    @commands.has_permissions(administrator=True)
-    async def alta_history(self, ctx):
-        date = pytz.timezone("Europe/Bucharest").localize(datetime.datetime(2025, 2, 9, 23, 0))
-        channel = self.bot.get_channel(1367130635801722972)
-        utc_time = date.astimezone(pytz.utc)
-        lista = []
-        print(channel)
-
-        async for message in channel.history(limit=None, after=utc_time, oldest_first=True):
-            if message.author.id == 639599059036012605 and "ruined it" in message.content.lower():
-                number = re.findall(r'^\D*(\d+)',str(message.content)[21:])[0]
-                print(number)
-                original_message = None
-
-                try:
-                    if message.reference and isinstance(message.reference.resolved, discord.Message):
-                        original_message = message.reference.resolved
-                    elif message.reference:
-                        # Fallback if the message isn't cached
-                        channel = message.channel
-                        original_message = await channel.fetch_message(message.reference.message_id)
-                except:
-                    continue
-
-                if not original_message:
-                    continue
-
-                lista.append([str(number), original_message.author.display_name, str(original_message.author.id), message.created_at.strftime("%d/%m/%Y %I:%M:%S %p"), str(original_message.content)])
-
-        print(lista)
-        update_with_matrix(lista)
+        if interaction.channel.name in ["bot", "amogus-testing", "bot-commands"]:
+            await interaction.response.send_message(embed=embed, view=view)
+        elif invisible is True:
+            await interaction.response.send_message(embed=embed, ephemeral=True, view=view)
+        else:
+            await interaction.response.send_message(embed=embed, view=view)
 
     @stab.error
     @pet.error

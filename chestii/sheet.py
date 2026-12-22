@@ -3,7 +3,7 @@ from discord.ext import commands
 from discord import app_commands
 from datetime import datetime, timezone, timedelta
 
-from chestii.wrapped import update_wrapped_data
+from utils.wrapped_save import update_wrapped_data
 
 wt_sheet_link = "https://docs.google.com/spreadsheets/d/1A-J5gifZtwgBL1_WzR9eXIM4InxccwyIc5f998ZPKXM/edit?gid=548764124#gid=548764124"
 ticket_sheet_link = "https://docs.google.com/spreadsheets/d/156tZ418aGVTDE3DGZsQMdxTAhovNovknqfhtRBFAT8g/edit?gid=1084168163#gid=1084168163"
@@ -107,7 +107,7 @@ class Sheet(commands.Cog):
         else:
             await interaction.response.send_message(message)
 
-        await update_wrapped_data("wtcalc", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("wtcalc", interaction.user)
 
     @app_commands.command(name="ticketcalc", description="Sends a link to the Ticket sheet")
     async def send_ticket_sheet(self, interaction: discord.Interaction):
@@ -119,7 +119,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("ticketcalc", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("ticketcalc", interaction.user)
 
     @app_commands.command(name="pushingcalc", description="Sends a link to N's Pushing sheet")
     async def send_pushing_sheet(self, interaction: discord.Interaction):
@@ -130,7 +130,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("pushingcalc", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("pushingcalc", interaction.user)
 
     @app_commands.command(name="assets", description="Information about free in-game assets")
     async def send_asset_info(self, interaction: discord.Interaction):
@@ -142,7 +142,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("assets", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("assets", interaction.user)
 
     @app_commands.command(name="masterlist", description="Sends a link to the Sheet Master List")
     async def send_masterlist_sheet(self, interaction: discord.Interaction):
@@ -153,7 +153,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("masterlist", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("masterlist", interaction.user)
 
     @app_commands.command(name="wiki", description="Sends a link to the official DBG Wiki")
     async def send_wiki(self, interaction: discord.Interaction):
@@ -164,7 +164,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("wiki", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("wiki", interaction.user)
 
     @app_commands.command(name="dancy", description="Sends a dancy")
     async def send_dancy(self, interaction: discord.Interaction):
@@ -174,7 +174,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("dancy", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("dancy", interaction.user)
     
     @app_commands.command(name="website", description="Sends a link to Cyber's website")
     async def send_website(self, interaction: discord.Interaction):
@@ -184,7 +184,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("website", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("website", interaction.user)
 
     @app_commands.command(name="darksheet", description="Sends a link to the Lost Chapter Costs sheet")
     async def send_dark_sheet(self, interaction: discord.Interaction):
@@ -194,7 +194,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(message)
-        await update_wrapped_data("darksheet", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("darksheet", interaction.user)
     
     @app_commands.command(name="events", description="Sends the event schedule")
     async def send_events(self, interaction: discord.Interaction):
@@ -204,7 +204,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(embed=embed)
-        await update_wrapped_data("events", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("events", interaction.user)
 
     @app_commands.command(name="worldtreeactivity", description="Launch the World Tree Discord Activity")
     async def worldtreeactivity(self, interaction: discord.Interaction):
@@ -223,7 +223,7 @@ class Sheet(commands.Cog):
                     ephemeral=True,
                 )
 
-        await update_wrapped_data("worldtreeactivity", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("worldtreeactivity", interaction.user)
 
     @app_commands.command(name="reset", description="Sends the daily/weekly reset times")
     async def send_events(self, interaction: discord.Interaction):
@@ -233,7 +233,7 @@ class Sheet(commands.Cog):
             await interaction.response.send_message("<#699337693238263900> exists bro", ephemeral=True)
         else:
             await interaction.response.send_message(embed=embed)
-        await update_wrapped_data("reset", username=interaction.user.name, user_id=interaction.user.id)
+        await update_wrapped_data("reset", interaction.user)
 
 
 async def setup(bot: commands.Bot) -> None:
