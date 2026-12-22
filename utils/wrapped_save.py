@@ -21,7 +21,7 @@ def load_wrapped_data() -> dict:
     if not text.strip():
         return {}
 
-    return json.loads(text)["2026"]
+    return json.loads(text)
 
 def save_wrapped_data(wrapped_data: dict) -> None:
     tmp = WRAPPED_PATH.with_suffix(".tmp")

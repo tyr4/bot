@@ -18,6 +18,10 @@ cooldown = False
 leaderboard_spots = [":first_place:", ":second_place:", ":third_place:", ":four:", ":five:", ":six:", ":seven:", ":eight:", ":nine:", ":keycap_ten:"]
 data = None
 
+def load_yearly_wrapped_data():
+    d = load_wrapped_data()["2026"]
+    return d
+
 def get_kuru_dict_key_by_value(value) -> str:
     if value == 1:
         return "kurureact1"
@@ -364,7 +368,7 @@ def short_recap(user_id, year):
 
     print("Short recap:")
     if data is None:
-        data = load_wrapped_data() # TODO: pass year here
+        data = load_yearly_wrapped_data() # TODO: pass year here
 
     embed = discord.Embed(title=f"Short Recap", color=0x71368a)
 
@@ -501,7 +505,7 @@ def global_top10_for_kurus(data, kuru_id, caller_id):
 #     global data
 #
 #     if data is None:
-#         data = load_wrapped_data()
+#         data = load_yearly_wrapped_data()()
 #
 #     global_data = data[str(year)]
 #     sorted_command_list = get_full_command_list(global_data)
@@ -526,35 +530,35 @@ class MoveButtons(discord.ui.View):
         self.kuru_mode = 1
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="React #2", emoji="<a:kurukuru2:1139252590278889529>", style=discord.ButtonStyle.blurple, custom_id="react2")
     async def kurukuru_react_2(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.kuru_mode = 2
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #1", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.blurple, custom_id="reply1")
     async def kurukuru_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.kuru_mode = 3
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="GIF #1", emoji="<a:kurukurubread:1583563456064393457>", style=discord.ButtonStyle.blurple, custom_id="gif1")
     async def kurukuru_gif(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.kuru_mode = 4
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple, custom_id="reply2")
     async def dancy_reply(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.kuru_mode = 5
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="GIF #2", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="gif2")
@@ -562,7 +566,7 @@ class MoveButtons(discord.ui.View):
         self.kuru_mode = 6
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="Reply #3", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="reply3")
@@ -570,7 +574,7 @@ class MoveButtons(discord.ui.View):
         self.kuru_mode = 7
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="Reply & GIF #1", emoji="<a:dancy:1583562759071604786>", style=discord.ButtonStyle.blurple,
                        custom_id="replygif")
@@ -578,7 +582,7 @@ class MoveButtons(discord.ui.View):
         self.kuru_mode = 8
         embed = kurukuru_leaderboard(interaction.user.id, self.kuru_mode)
 
-        await interaction.edit_original_response(embed=embed, view=self)
+        await interaction.response.edit_message(embed=embed, view=self)
 
 class WrappedCommandButtons(discord.ui.View):
     def __init__(self):
@@ -586,21 +590,24 @@ class WrappedCommandButtons(discord.ui.View):
         super().__init__(timeout=None)
 
         if data is None:
-            data = load_wrapped_data()
+            data = load_yearly_wrapped_data()
 
         self.command_list = get_full_command_list(data)
         self.max_cmd = len(self.command_list)
         self.current_cmd = 0
 
-    @discord.ui.button(label="Previous", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.red, custom_id="previouscmd")
+    @discord.ui.button(label="Previous", emoji="◀️", style=discord.ButtonStyle.red, custom_id="previouscmd")
     async def previous_cmd(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_cmd = (max(0, self.current_cmd - 1)) % self.max_cmd
+        if self.current_cmd - 1 < 0:
+            self.current_cmd = self.max_cmd - 1
+        else:
+            self.current_cmd = (max(0, self.current_cmd - 1)) % self.max_cmd
 
         embed = global_top10_for_commands(data, self.command_list[self.current_cmd], interaction.user.id)
 
         await interaction.response.edit_message(embed=embed, view=self)
 
-    @discord.ui.button(label="Next", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="nextcmd")
+    @discord.ui.button(label="Next", emoji="▶️", style=discord.ButtonStyle.green, custom_id="nextcmd")
     async def next_cmd(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.current_cmd = (self.current_cmd + 1) % self.max_cmd
 
@@ -626,13 +633,13 @@ class WrappedKuruButtons(discord.ui.View):
         super().__init__(timeout=None)
 
         if data is None:
-            data = load_wrapped_data()
+            data = load_yearly_wrapped_data()
 
         self.command_list = get_full_command_list(data)
         self.max_kuru = 9
         self.current_kuru = 1
 
-    @discord.ui.button(label="Previous", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.red, custom_id="previouskuru")
+    @discord.ui.button(label="Previous", emoji="◀️", style=discord.ButtonStyle.red, custom_id="previouskuru")
     async def previous_kuru(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.current_kuru = (max(0, self.current_kuru - 1)) % self.max_kuru
         if self.current_kuru == 0:
@@ -642,7 +649,7 @@ class WrappedKuruButtons(discord.ui.View):
 
         await interaction.response.edit_message(embed=embed, view=self)
 
-    @discord.ui.button(label="Next", emoji="<a:kurukuru:1113242215083421707>", style=discord.ButtonStyle.green, custom_id="nextkuru")
+    @discord.ui.button(label="Next", emoji="▶️", style=discord.ButtonStyle.green, custom_id="nextkuru")
     async def next_kuru(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.current_kuru = max((max(0, self.current_kuru + 1)) % self.max_kuru, 1)
 
@@ -669,7 +676,7 @@ class InitialWrappedView(discord.ui.View):
         super().__init__(timeout=None)
 
         if data is None:
-            data = load_wrapped_data()
+            data = load_yearly_wrapped_data()
 
         self.command_list = get_full_command_list(data)
 
@@ -939,12 +946,14 @@ class Fun(commands.GroupCog, name="fun"):
         embed = short_recap(interaction.user.id, "2026")
         view = InitialWrappedView()
 
-        if interaction.channel.name in ["bot", "amogus-testing", "bot-commands"]:
+        if interaction.channel.name in ["bot", "amogus-testing", "bot-commands", "Silwuf Wrapped '26"]:
             await interaction.response.send_message(embed=embed, view=view)
         elif invisible is True:
             await interaction.response.send_message(embed=embed, ephemeral=True, view=view)
         else:
             await interaction.response.send_message(embed=embed, view=view)
+
+        await update_wrapped_data("wrapped", interaction.user)
 
     @stab.error
     @pet.error
