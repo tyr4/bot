@@ -7,6 +7,7 @@ import requests
 import json
 import os
 
+from utils.wrapped_save import update_wrapped_data
 from void_deals_image_gen.image_gen import generate_image
 
 url = "https://jxjshswlabnmkxhyhbdx.supabase.co/functions/v1/sandbox"
@@ -472,6 +473,7 @@ class VoidDeals(commands.GroupCog, name="void_deals"):
         embed, file = build_embed_today_deals()
 
         await interaction.followup.send(embed=embed, file=file, view=MoveButtons())
+        await update_wrapped_data("preview", interaction.user)
 
     @app_commands.command(name="next_hit", description="Sends the deals for the day that matches your specified criteria")
     @app_commands.choices(deal_type=[
@@ -493,6 +495,7 @@ class VoidDeals(commands.GroupCog, name="void_deals"):
         embed, file = build_embed_next_hit_deals(deal_type.value, maximum_price_per_unit)
 
         await interaction.followup.send(embed=embed, file=file)
+        await update_wrapped_data("next_hit", interaction.user)
 
     @app_commands.command(name="projection", description="Sends the amount of Void Tickets you can get in a timeframe. Shards not supported")
     @app_commands.describe(day_period="The amount of days to sum up deals for. Value range is 1-365 days.")
@@ -508,6 +511,7 @@ class VoidDeals(commands.GroupCog, name="void_deals"):
         embed = build_embed_projection_deals(day_period, max_shard_ratio, buy_ticket_to_ticket)
 
         await interaction.followup.send(embed=embed)
+        await update_wrapped_data("projection", interaction.user)
 
     @app_commands.command(name="fixed_date", description="Sends the Void Deals on a specific date.")
     @app_commands.describe(date="MUST FOLLOW THE FORMAT: YYYY-MM-DD")
@@ -531,6 +535,8 @@ class VoidDeals(commands.GroupCog, name="void_deals"):
         file = build_all_embed_slots(embed, formatted_date)
 
         await interaction.followup.send(embed=embed, file=file)
+        await update_wrapped_data("fixed_date", interaction.user)
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(VoidDeals(bot))

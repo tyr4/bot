@@ -322,24 +322,24 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
                 f"An updated gala for players at 0-36k like <@977660878080057344> and me: [THE NEW GALA](<https://docs.google.com/document/d/1ZBD3OQuU0kuBt3L-s7zq__QWxjnge1meVs5B_nke9nM/edit?tab=t.0>)\n\n"
                 "If you only want to use the command for yourself, you can use it in <#699337693238263900> or find the link in <#637933543699513367>",
                 mention_author=False)
-            await update_wrapped_data("?gala", interaction.user)
+            await update_wrapped_data("?gala", message.author)
 
         elif "?evl" in message_lower:
             await message.reply(
                 f"An updated evl for players at 0-36k like <@553194887701331969> and me: [THE NEW EVL](<https://docs.google.com/document/d/1ZBD3OQuU0kuBt3L-s7zq__QWxjnge1meVs5B_nke9nM/edit?tab=t.0>)\n\n"
                 "If you only want to use the command for yourself, you can use it in <#699337693238263900> or find the link in <#637933543699513367>")
-            await update_wrapped_data("?evl", interaction.user)
+            await update_wrapped_data("?evl", message.author)
 
         elif "?website" in message_lower:
             await message.reply(f"DBG Site with most sheets/formulas: https://dbg-calculator.vercel.app",
                                 mention_author=False)
-            await update_wrapped_data("?cyber", interaction.user)
+            await update_wrapped_data("?cyber", message.author)
 
         elif "?tyr" in message_lower:
             await message.reply(
                 "Updated Optimal Rewind Calculator with stats calculations: <https://docs.google.com/spreadsheets/d/1ChZHbUy914-4r9vvcjviKCUfBqnJKiUvpnsG321XoWM/edit?gid=0#gid=0>",
                 mention_author=False)
-            await update_wrapped_data("?tyr", interaction.user)
+            await update_wrapped_data("?tyr", message.author)
 
         elif "?death" in message_lower:
             await message.channel.send("<@674287880981708821> Hi hi hello")
@@ -348,19 +348,19 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
 
             await message.channel.send("<@674287880981708821> Once more for good measure")
 
-            await update_wrapped_data("?death", interaction.user)
+            await update_wrapped_data("?death", message.author)
 
         elif "?darksheet" in message_lower:
             await message.reply(
                 "You can find all Dark Tome buff values and costs here: <https://docs.google.com/spreadsheets/d/1Q1c3qUT74m3kT6ePJOm-Nib05v7I1Ua5AB9XdKn6HME/edit?gid=0#gid=0>",
                 mention_author=False)
-            await update_wrapped_data("?darksheet", interaction.user)
+            await update_wrapped_data("?darksheet", message.author)
 
         elif "?events" in message_lower:
             embed = get_event_week_data()
 
             await message.reply(mention_author=False, embed=embed)
-            await update_wrapped_data("?events", interaction.user)
+            await update_wrapped_data("?events", message.author)
 
         elif "?wtcalc" in message_lower:
             text = "<:WT_Apple:1019750592001867867> **[World Tree Calculator](<https://docs.google.com/spreadsheets/d/1A-J5gifZtwgBL1_WzR9eXIM4InxccwyIc5f998ZPKXM/edit?gid=548764124#gid=548764124>)** <:WT_Apple:1019750592001867867>  /  *[[Alternative Calc in Browser]](https://dbg-calculator.vercel.app/pages/worldtree.html)*\n" \
@@ -369,20 +369,20 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
                    "-# Don't forget you have to make a copy! If you're on phone, you have to download the Google Sheets app"
 
             await message.reply(text, mention_author=False)
-            await update_wrapped_data("?wtcalc", interaction.user)
+            await update_wrapped_data("?wtcalc", message.author)
 
         elif "?halloween" in message_lower:
             await message.reply(
                 "Halloween Event Boss Team: <:Hero_DarkMerlin:703020537089097789> <:Hero_Mikhail:703033570402238495> <:Hero_Max:703017718835838997> <:Hero_Dewitt:703020422005915658> <:Hero_Saul:1487964931335917628> <:Hero_Garp:1470568911358656678> (decent for all difficulties)\n" \
                 "For Insane, 15* <:Hero_DarkMerlin:703020537089097789> is required\n\n" \
                 "For more info regarding the event, check out the **[Halloween Event](<https://daysbygone.wiki.gg/wiki/Halloween_Event#>)** wiki page", mention_author=False)
-            await update_wrapped_data("?halloween", interaction.user)
+            await update_wrapped_data("?halloween", message.author)
 
         elif "?mammoths" in message_lower:
             if message.author.id != 954082451762847746:
                 await message.reply("https://tenor.com/view/woolly-mammoth-aio-ai-vi!deo-gif-2546557529878141509",
                                     mention_author=False)
-                await update_wrapped_data("?mammoths", interaction.user)
+                await update_wrapped_data("?mammoths", message.author)
 
         elif "?guide" in message_lower or "?rateup" in message_lower:
             pass
@@ -391,9 +391,14 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
             embed = build_reset_times_embed()
 
             await message.reply(embed=embed, mention_author=False)
-            await update_wrapped_data("?reset", interaction.user)
+            await update_wrapped_data("?reset", message.author)
+
+        elif "?companion" in message_lower or "?homme" in message_lower:
+            await message.reply("Hommee's DBG Companion: https://dbg.alexgerson.com/")
+            await update_wrapped_data("?companion", message.author)
 
         else:
+            message.content = re.sub(r'(?:https?://|www\.)\S+', '', message.content)
             await parse_message(message)
             # print(response)
 
