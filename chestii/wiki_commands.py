@@ -394,7 +394,7 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
             await update_wrapped_data("?reset", message.author)
 
         elif "?companion" in message_lower or "?homme" in message_lower:
-            await message.reply("Hommee's DBG Companion: https://dbg.alexgerson.com/")
+            await message.reply("Hommee's DBG Companion: <https://dbg.alexgerson.com/>", mention_author=False)
             await update_wrapped_data("?companion", message.author)
 
         else:

@@ -7,6 +7,7 @@ import asyncio
 from datetime import datetime, timezone, timedelta
 import json
 
+import utils.emote_getter
 from utils.wrapped_save import update_wrapped_data, update_kuru_data
 from chestii.void_deals import build_embed_today_deals, should_send_deals_today, build_void_deals_ping, \
     build_embed_pinned_message, should_update_pin_today
@@ -18,44 +19,21 @@ with open('update_list.json', 'r+') as json_file:
     update_list = json.load(json_file)
 
 
-def rateup_embed():
+def rateup_embed(guild: discord.Guild):
     # NU SETA ASTA IN ACEEASI SAPTAMANA CA ZIUA DE AZI
     start_date = datetime(2025, 12, 15, 12, 0, tzinfo=timezone.utc)
     end_date = datetime(2100, 12, 31, 12, 0, tzinfo=timezone.utc)
 
-    normal_rateup_emotes = [
-        "<:Hero_Nero:1550675670500118628>",
-        "<:Hero_Merlin:703020597755510824>",
-        "<:Hero_Lilith:1487965100043403374>",
-        "<:Hero_Dewitt:703020422005915658>",
-        "<:Hero_Dash:703020475647000708>",
-        "<:Hero_DarkMerlin:703020537089097789>",
-        "<:Hero_Cain:711652423172882442>",
-        "<:Hero_Elden:703020676323475536>",
-        "<:Hero_KingArthur:1470568923073351914>",
-        "<:Hero_Luna:703033646172602508>",
-        "<:Hero_Mikhail:703033570402238495>",
-        "<:Hero_Lilibeth:1487965050680512562>",
-        "<:Hero_Clarissa:1487965135858569256>",
-        "<:Hero_Roland:742795363739762778>"
-    ]
     normal_rateup_names = ['Nero', 'Merlin', 'Lilith', 'Dewitt', 'Dash', 'Dark Merlin', 'Cain', 'Elden', 'King Arthur',
                            'Luna', 'Mikhail', 'Lilibeth', 'Clarissa', 'Roland']
+    normal_rateup_emotes = utils.emote_getter.get_emote_from_guild(guild, "Hero_", normal_rateup_names)
 
-    fates_rateup_emotes = [
-        "<:Hero_Joan:1247636855877406771>",
-        "<:Hero_Iseria:1247636854816243822>",
-        "<:Hero_Zeus:1247637113521049630>",
-        "<:Hero_Boreas:1452633290019442863>"
-    ]
     fates_rateup_names = ['Joan of Arc', 'Iseria', 'Zeus', 'Boreas']
+    fates_rateup_emotes = utils.emote_getter.get_emote_from_guild(guild, "Hero_", fates_rateup_names)
 
-    dark_rateup_emotes = [
-        "<:Hero_Abel:1205212780769185792>",
-        "<:Hero_Bellona:1367087087609839677>",
-        "<:Hero_DaryonDevilkin:1487823751423725721>"
-    ]
+
     dark_rateup_names = ["Abel", "Bellona", "Daryon Devilkin"]
+    dark_rateup_emotes = utils.emote_getter.get_emote_from_guild(guild, "Hero_", dark_rateup_names)
 
     zile_luni, curr_rateup = [], 0
     # DOAR ASTEA 3 CONTEAZA, NU CORESPUND CU INDICII DIN LISTE (DECAT CU -2 SAU CEVA)
@@ -234,6 +212,7 @@ void_plus_message = None
 class Funni(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self.main_guild = None
         self.check_rateup_embed.start()
         self.check_void_deals_daily.start()
         self.check_void_deals_embed.start()
@@ -255,7 +234,7 @@ class Funni(commands.Cog):
         global embed_message_help
         global help_channel
 
-        embed = rateup_embed()
+        embed = rateup_embed(self.main_guild)
         await embed_message_general.edit(embed=embed)
         await embed_message_help.edit(embed=embed)
 
@@ -299,11 +278,14 @@ class Funni(commands.Cog):
 
         print("se asteapta rateup")
         await self.bot.wait_until_ready()
+        self.main_guild = await self.bot.fetch_guild(570929677732937738)
+
         general_channel = await self.bot.fetch_channel(570929677732937740)
         help_channel = await self.bot.fetch_channel(696035168414072913)
 
         embed_message_general = await general_channel.fetch_message(1369768813272371210)
         embed_message_help = await help_channel.fetch_message(1453161876375601196)
+
 
     @commands.Cog.listener()
     async def on_message_edit(self, message_before, message_after):
