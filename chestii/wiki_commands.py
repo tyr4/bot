@@ -123,6 +123,32 @@ def command_to_page_anchor_matcher(command: list[str], parent_page: str | None =
 
     return [pages[0], [(lookup[match], score, idx) for match, score, idx in results]]
 
+def page_to_all_anchors_matcher(command: str):
+    command = expand_command(command)
+    output = ""
+
+    matches = command_to_page_matcher(command)
+    if not matches:
+        return
+
+    best_match = matches[0][0]
+    page_anchors = get_page_anchors(best_match)
+
+    for anchor in page_anchors:
+        output += f"-# **[{best_match.replace("_", " ")} -> {anchor.replace("_", " ")}](<{build_wiki_link_from_raw(best_match, anchor)}>)**\n"
+
+    return output
+
+async def parse_all_headers(message: discord.Message):
+    parts = message.content.lower().split(" ")
+    index = parts.index("?headers")
+    page = parts[index + 1] if len(parts) >= index + 1 else None
+
+    if page is None:
+        return
+
+    output = page_to_all_anchors_matcher(page)
+    await message.channel.send(output)
 
 def page_to_emote_matcher(guild_id, page_name) -> discord.Emoji | None:
     guild = bot_ref.get_guild(guild_id)
@@ -193,11 +219,11 @@ async def parse_message(message: discord.Message):
         if not result:
             continue
 
-        url = build_wiki_link(result)
+        url = build_wiki_link_from_page(result)
         await send_message(message, url, result)
 
 
-def build_wiki_link(result):
+def build_wiki_link_from_page(result):
     parent_page = result[0]
     anchor = None
 
@@ -211,6 +237,8 @@ def build_wiki_link(result):
 
     return page_link
 
+def build_wiki_link_from_raw(page_name, anchor_name):
+    return f"{WIKI_URL}/{page_name}#{anchor_name}"
 
 async def send_message(message, url, result):
     if not result:
@@ -396,6 +424,9 @@ class WikiCommands(commands.GroupCog, name="wiki_helper"):
         elif "?companion" in message_lower or "?homme" in message_lower:
             await message.reply("Hommee's DBG Companion: <https://dbg.alexgerson.com/>", mention_author=False)
             await update_wrapped_data("?companion", message.author)
+
+        elif "?headers" in message_lower:
+            await parse_all_headers(message)
 
         else:
             message.content = re.sub(r'(?:https?://|www\.)\S+', '', message.content)

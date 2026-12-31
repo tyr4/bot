@@ -82,8 +82,8 @@ async def load_extensions():
     for filename in os.listdir("chestii"):
         if filename.endswith(".py"):
             name = filename[:-3]
-            if name in skip_list:
-                continue
+            # if name in skip_list:
+            #     continue
 
             await bot.load_extension(f"chestii.{name}")
             print(f"{filename[:-3].title()} loaded!")
